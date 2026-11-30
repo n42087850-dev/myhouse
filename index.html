@@ -951,13 +951,30 @@
     const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
     if (o.kind === 'cover' || o.kind === 'tile' || o.kind === 'raw_repeat') {
         return im.src;}
-        if (o.kind === 'palm_tile') {
-        const c = mk(w, h);
+       
+   if (o.kind === 'palm_tile') {
+        // Срезаем светлые поля по бокам фотографии рулона (по 12% слева и справа)
+        const cropX = Math.round(w * 0.12);
+        const cropY = Math.round(h * 0.04);
+        const cw = w - cropX * 2;
+        const ch = h - cropY * 2;
+
+        // Делаем плавную горизонтальную сшивку краёв (10%), чтобы не было резкого стыка
+        const blendW = Math.round(cw * 0.10);
+        const outW = cw - blendW;
+        const c = mk(outW, ch);
         const g = c.getContext('2d');
-        g.drawImage(im, 0, 0, w, h);
-        o._aspect = h / w;
+
+        g.drawImage(im, cropX, cropY, outW, ch, 0, 0, outW, ch);
+        for (let x = 0; x < blendW; x++) {
+            g.globalAlpha = 1 - x / blendW;
+            g.drawImage(im, cropX + outW + x, cropY, 1, ch, x, 0, 1, ch);
+        }
+        g.globalAlpha = 1;
+
+        o._aspect = ch / outW;
         return c.toDataURL('image/jpeg', 0.92);
-    }
+    } 
        if (o.kind === 'tile_slab') {
         const trim = 8; // чуть сильнее срезаем края, чтобы не попадал белый фон по периметру
         const sw = Math.max(10, w - trim * 2);
@@ -1676,9 +1693,9 @@ function r3LoadPhotos() {
                     // Palm wallpaper: keep the source image proportions and fit exactly one image
                     // to the wall height. Repeat only horizontally, so there is no mid-wall row seam.
                     if (o.id === 'w-palm-leaves' && sf === 'wall') {
-                        const aspect = o._aspect || (1024 / 768);
+                        // Фиксируем реальную ширину рулона (1.06 м), а высоту считаем по пропорциям фото
+                        const tileW = Math.round((o.rollM || 1.06) * R3_PPM);
                         const tileH = H;
-                        const tileW = Math.round(tileH / aspect);
                         let offsetX = 0;
                         if (face === 'back') offsetX = -D;
                         else if (face === 'right') offsetX = -(D + W);
