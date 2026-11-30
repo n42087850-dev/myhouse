@@ -894,7 +894,7 @@
     { id: 'f-kg-24', v: 'tile', uz: "Keramogranit №24", ru: "Керамогранит №24", rooms: R3_KBW, file: 'keramogranit-24.jpg', kind: 'tile_slab', sz: 65 }
 ],
            wall: [
-    { id: 'w-palm-leaves', v: 'wallpaper', uz: "Gulqog'oz-1", ru: "Обои-1", rooms: R3_DRY, file: 'oboi_2.jpg', kind: 'blend', f: 0.25, sz: 90 },
+    { id: 'w-palm-leaves', v: 'wallpaper', uz: "Gulqog'oz-1", ru: "Обои-1", rooms: R3_DRY, file: 'oboi_2.jpg', kind: 'palm_tile', rollM: 1.06 },
     { id: 'w-geo-arch', v: 'wallpaper', uz: "Gulqog'oz-2", ru: "Обои-2", rooms: R3_DRY, file: 'oboi_3.jpg', kind: 'raw_repeat', rollM: 1.06 },
     { id: 'w-wave-lines', v: 'wallpaper', uz: "Gulqog'oz-3", ru: "Обои-3", rooms: R3_DRY, file: 'oboi_4.jpg', kind: 'raw_repeat', rollM: 1.06 },
     { id: 'w-loft-concrete', v: 'wallpaper', uz: "Gulqog'oz-4", ru: "Обои-4", rooms: R3_DRY, file: 'oboi_5.jpg', kind: 'raw_repeat', rollM: 1.06 },
@@ -951,6 +951,16 @@
     const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
     if (o.kind === 'cover' || o.kind === 'tile' || o.kind === 'raw_repeat') {
         return im.src;}
+        if (o.id === 'w-palm-leaves') {
+    return im.src;
+}
+        if (o.kind === 'palm_tile') {
+        const c = mk(w, h);
+        const g = c.getContext('2d');
+        g.drawImage(im, 0, 0, w, h);
+        o._aspect = h / w;
+        return c.toDataURL('image/jpeg', 0.92);
+    }
        if (o.kind === 'tile_slab') {
         const trim = 8; // чуть сильнее срезаем края, чтобы не попадал белый фон по периметру
         const sw = Math.max(10, w - trim * 2);
