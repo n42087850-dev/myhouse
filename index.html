@@ -1662,6 +1662,7 @@ function r3LoadPhotos() {
             const d = r3Dims();
             const W = d.w * R3_PPM;
             const D = d.l * R3_PPM;
+            const H = d.h * R3_PPM;
 
             ['floor', 'wall', 'ceil'].forEach(sf => {
                 const o = r3Chosen(R3.active, sf); if (!o || !o.img) return;
@@ -1671,6 +1672,22 @@ function r3LoadPhotos() {
                     const sh = (o.id === 'f-parket-3') ? 0 : (R3_SHADE[face] || 0);
 
                     el.style.backgroundImage = `linear-gradient(rgba(0,0,0,${sh}),rgba(0,0,0,${sh})),url(${o.img})`;
+
+                    // Palm wallpaper: keep the source image proportions and fit exactly one image
+                    // to the wall height. Repeat only horizontally, so there is no mid-wall row seam.
+                    if (o.id === 'w-palm-leaves' && sf === 'wall') {
+                        const aspect = o._aspect || (1024 / 768);
+                        const tileH = H;
+                        const tileW = Math.round(tileH / aspect);
+                        let offsetX = 0;
+                        if (face === 'back') offsetX = -D;
+                        else if (face === 'right') offsetX = -(D + W);
+
+                        el.style.backgroundRepeat = 'no-repeat, repeat-x';
+                        el.style.backgroundSize = `100% 100%, ${tileW}px ${tileH}px`;
+                        el.style.backgroundPosition = `0px 0px, ${offsetX}px 0px`;
+                        return;
+                    }
 
                     if (o.kind === 'cover' && !o.sz && !o.rollM) {
                         el.style.backgroundRepeat = 'no-repeat';
