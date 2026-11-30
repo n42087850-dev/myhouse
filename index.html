@@ -950,11 +950,9 @@
     const w = im.naturalWidth; let h = im.naturalHeight;
     const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
     if (o.kind === 'cover' || o.kind === 'tile' || o.kind === 'raw_repeat') {
-        return im.src;}
-        if (o.id === 'w-palm-leaves') {
-    return im.src;
-}
-        if (o.kind === 'palm_tile') {
+        return im.src;
+    }
+    if (o.kind === 'palm_tile') {
         const c = mk(w, h);
         const g = c.getContext('2d');
         g.drawImage(im, 0, 0, w, h);
@@ -1682,19 +1680,28 @@ function r3LoadPhotos() {
                         return;
                     }
 
-                    el.style.backgroundRepeat = 'repeat';
-
-                    // Реальный физический масштаб рулона (1.06 * R3_PPM) с сохранением пропорций
-                    let tileW, tileH;
-                    if (o.rollM) {
-                        tileW = Math.round(o.rollM * R3_PPM);
-                        tileH = Math.round(tileW * (o._aspect || 1));
+                    // Для пальмовых обоев: один непрерывный вертикальный отрезок
+                    // на всю высоту стены. Повторяем только по горизонтали,
+                    // чтобы не появлялись горизонтальные стыки, похожие на плитку.
+                    if (o.id === 'w-palm-leaves') {
+                        const tileW = Math.round((o.rollM || 1.06) * R3_PPM);
+                        el.style.backgroundRepeat = 'no-repeat, repeat-x';
+                        el.style.backgroundSize = `auto, ${tileW}px 100%`;
                     } else {
-                        const mult = (o.kind === 'xy') ? 6 : 3;
-                        tileW = o.sz * mult;
-                        tileH = (o.sz2 || o.sz) * mult;
+                        el.style.backgroundRepeat = 'repeat';
+
+                        // Масштаб остальных материалов оставляем без изменений.
+                        let tileW, tileH;
+                        if (o.rollM) {
+                            tileW = Math.round(o.rollM * R3_PPM);
+                            tileH = Math.round(tileW * (o._aspect || 1));
+                        } else {
+                            const mult = (o.kind === 'xy') ? 6 : 3;
+                            tileW = o.sz * mult;
+                            tileH = (o.sz2 || o.sz) * mult;
+                        }
+                        el.style.backgroundSize = `auto, ${tileW}px ${tileH}px`;
                     }
-                    el.style.backgroundSize = `auto, ${tileW}px ${tileH}px`;
 
                     // Единая непрерывная развёртка стен по периметру (левая -> задняя -> правая)
                     if (sf === 'wall') {
