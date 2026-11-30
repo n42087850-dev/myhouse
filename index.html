@@ -952,29 +952,68 @@
     if (o.kind === 'cover' || o.kind === 'tile' || o.kind === 'raw_repeat') {
         return im.src;}
        
-   if (o.kind === 'palm_tile') {
-        // Срезаем светлые поля по бокам фотографии рулона (по 12% слева и справа)
-        const cropX = Math.round(w * 0.06);//0.12
-        const cropY = Math.round(h * 0.02);//0.04
-        const cw = w - cropX * 1;
-        const ch = h - cropY * 1;
+   // if (o.kind === 'palm_tile') {
+   //      // Срезаем светлые поля по бокам фотографии рулона (по 12% слева и справа)
+   //      const cropX = Math.round(w * 0.06);//0.12
+   //      const cropY = Math.round(h * 0.02);//0.04
+   //      const cw = w - cropX * 1;
+   //      const ch = h - cropY * 1;
 
-        // Делаем плавную горизонтальную сшивку краёв (10%), чтобы не было резкого стыка
-        const blendW = Math.round(cw * 0.10);
-        const outW = cw - blendW;
-        const c = mk(outW, ch);
-        const g = c.getContext('2d');
+   //      // Делаем плавную горизонтальную сшивку краёв (10%), чтобы не было резкого стыка
+   //      const blendW = Math.round(cw * 0.10);
+   //      const outW = cw - blendW;
+   //      const c = mk(outW, ch);
+   //      const g = c.getContext('2d');
 
-        g.drawImage(im, cropX, cropY, outW, ch, 0, 0, outW, ch);
-        for (let x = 0; x < blendW; x++) {
-            g.globalAlpha = 1 - x / blendW;
-            g.drawImage(im, cropX + outW + x, cropY, 1, ch, x, 0, 1, ch);
-        }
-        g.globalAlpha = 1;
+   //      g.drawImage(im, cropX, cropY, outW, ch, 0, 0, outW, ch);
+   //      for (let x = 0; x < blendW; x++) {
+   //          g.globalAlpha = 1 - x / blendW;
+   //          g.drawImage(im, cropX + outW + x, cropY, 1, ch, x, 0, 1, ch);
+   //      }
+   //      g.globalAlpha = 1;
 
-        o._aspect = ch / outW;
-        return c.toDataURL('image/jpeg', 0.92);
-    } 
+   //      o._aspect = ch / outW;
+   //      return c.toDataURL('image/jpeg', 0.92);
+   //  } 
+        if (o.kind === 'palm_tile') {
+    // 1. Ikkala chetidan oq joylarni to'g'ri qirqib tashlash (* 2)
+    const cropX = Math.round(w * 0.06);
+    const cropY = Math.round(h * 0.02);
+    const cw = w - cropX * 2;
+    const ch = h - cropY * 2;
+
+    // 2. Ham gorizontal, ham vertikal choklarni silliqlash (10%)
+    const blendW = Math.round(cw * 0.10);
+    const blendH = Math.round(ch * 0.10);
+    const outW = cw - blendW;
+    const outH = ch - blendH;
+
+    // Avval gorizontal silliqlash uchun oraliq canvas
+    const c1 = mk(outW, ch);
+    const g1 = c1.getContext('2d');
+    g1.drawImage(im, cropX, cropY, outW, ch, 0, 0, outW, ch);
+    for (let x = 0; x < blendW; x++) {
+        g1.globalAlpha = 1 - x / blendW;
+        g1.drawImage(im, cropX + outW + x, cropY, 1, ch, x, 0, 1, ch);
+    }
+
+    // Keyin vertikal silliqlash (tepa va pastki qism ulanganda bilinmasligi uchun)
+    const c = mk(outW, outH);
+    const g = c.getContext('2d');
+    g.drawImage(c1, 0, 0, outW, outH, 0, 0, outW, outH);
+    for (let y = 0; y < blendH; y++) {
+        g.globalAlpha = 1 - y / blendH;
+        g.drawImage(c1, 0, outH + y, outW, 1, 0, y, outW, 1);
+    }
+    g.globalAlpha = 1;
+
+    // 3. Cho'zilishni yo'qotish uchun proporsiyani to'g'rilash
+    // Agar rasm hali ham cho'zilgan ko'rinsa, 0.65 sonini 0.50 ga kamaytiring
+    o._aspect = (outH / outW) * 0.65; 
+    
+    return c.toDataURL('image/jpeg', 0.92);
+}
+
        if (o.kind === 'tile_slab') {
         const trim = 8; // чуть сильнее срезаем края, чтобы не попадал белый фон по периметру
         const sw = Math.max(10, w - trim * 2);
