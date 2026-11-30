@@ -954,8 +954,8 @@
        
    if (o.kind === 'palm_tile') {
         // Срезаем светлые поля по бокам фотографии рулона (по 12% слева и справа)
-        const cropX = Math.round(w * 0.12);
-        const cropY = Math.round(h * 0.01);
+        const cropX = Math.round(w * 0.06);//0.12
+        const cropY = Math.round(h * 0.02);//0.04
         const cw = w - cropX * 2;
         const ch = h - cropY * 2;
 
