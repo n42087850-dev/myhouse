@@ -1669,70 +1669,83 @@ function r3LoadPhotos() {
             const modal = document.getElementById('matPreviewModal');
             if (modal) modal.style.display = 'none';
         }
-       function r3Paint() {
-            if (R3.active === null) return;
-            const d = r3Dims();
-            const W = d.w * R3_PPM;
-            const D = d.l * R3_PPM;
-            const H = d.h * R3_PPM;
+      function r3Paint() {
+    if (R3.active === null) return;
+    const d = r3Dims();
+    const W = d.w * R3_PPM;
+    const D = d.l * R3_PPM;
+    const H = d.h * R3_PPM;
 
-            ['floor', 'wall', 'ceil'].forEach(sf => {
-                const o = r3Chosen(R3.active, sf); if (!o || !o.img) return;
-                R3_FACES[sf].forEach(fid => {
-                    const el = document.getElementById(fid); if (!el) return;
-                    const face = fid.replace('r3-', '');
-                    const sh = (o.id === 'f-parket-3') ? 0 : (R3_SHADE[face] || 0);
+    ['floor', 'wall', 'ceil'].forEach(sf => {
+        const o = r3Chosen(R3.active, sf); if (!o || !o.img) return;
+        R3_FACES[sf].forEach(fid => {
+            const el = document.getElementById(fid); if (!el) return;
+            const face = fid.replace('r3-', '');
+            const sh = (o.id === 'f-parket-3') ? 0 : (R3_SHADE[face] || 0);
 
-                    el.style.backgroundImage = `linear-gradient(rgba(0,0,0,${sh}),rgba(0,0,0,${sh})),url(${o.img})`;
+            el.style.backgroundImage = `linear-gradient(rgba(0,0,0,${sh}),rgba(0,0,0,${sh})),url(${o.img})`;
 
-                   if (o.id === 'w-palm-leaves' && sf === 'wall') {
-    const rollWidthM = o.rollM || 1.06;
-    const tileW = Math.max(1, Math.round(rollWidthM * R3_PPM));
-    const aspect = o._aspect || 1;
-    const tileH = Math.max(1, Math.round(tileW * aspect));
+            // ===== ОБОИ: полоса на всю высоту стены, repeat-x =====
+            if (sf === 'wall' && o.rollM) {
+                const tileW = Math.round(o.rollM * R3_PPM);
+                const tileH = H; // вся высота стены — вертикального шва не будет
 
-    let offsetX = 0;
-    if (face === 'back') offsetX = -D;
-    else if (face === 'right') offsetX = -(D + W);
+                let offsetX = 0;
+                if (face === 'back') offsetX = -D;
+                else if (face === 'right') offsetX = -(D + W);
 
-    el.style.backgroundRepeat = 'repeat';
-    el.style.backgroundSize = `${tileW}px ${tileH}px`;
-    el.style.backgroundPosition = `${offsetX}px 0px`;
-    return;
-} 
+                el.style.backgroundRepeat = 'repeat-x, repeat-x';
+                el.style.backgroundSize = `auto, ${tileW}px ${tileH}px`;
+                el.style.backgroundPosition = `0px 0px, ${offsetX}px 0px`;
+                return;
+            }
 
-                    if (o.kind === 'cover' && !o.sz && !o.rollM) {
-                        el.style.backgroundRepeat = 'no-repeat';
-                        el.style.backgroundPosition = 'center';
-                        el.style.backgroundSize = '100% 100%';
-                        return;
-                    }
+            // ===== ОБОИ БЕЗ rollM (roll_crop_blend, blend и т.д.) =====
+            if (sf === 'wall' && o.kind && ['roll_crop_blend', 'blend', 'chevron_stack', 'palm_tile', 'grid_crop'].includes(o.kind)) {
+                // Для этих обоев тоже используем всю высоту стены
+                const tileW = o.sz ? Math.round(o.sz * 3) : 100;
+                const tileH = H;
 
-                    el.style.backgroundRepeat = 'repeat';
+                let offsetX = 0;
+                if (face === 'back') offsetX = -D;
+                else if (face === 'right') offsetX = -(D + W);
 
-                    // Реальный физический масштаб рулона (1.06 * R3_PPM) с сохранением пропорций
-                    let tileW, tileH;
-                    if (o.rollM) {
-                        tileW = Math.round(o.rollM * R3_PPM);
-                        tileH = Math.round(tileW * (o._aspect || 1));
-                    } else {
-                        const mult = (o.kind === 'xy') ? 6 : 3;
-                        tileW = o.sz * mult;
-                        tileH = (o.sz2 || o.sz) * mult;
-                    }
-                    el.style.backgroundSize = `auto, ${tileW}px ${tileH}px`;
+                el.style.backgroundRepeat = 'repeat-x, repeat-x';
+                el.style.backgroundSize = `auto, ${tileW}px ${tileH}px`;
+                el.style.backgroundPosition = `0px 0px, ${offsetX}px 0px`;
+                return;
+            }
 
-                    // Единая непрерывная развёртка стен по периметру (левая -> задняя -> правая)
-                    if (sf === 'wall') {
-                        let offsetX = 0;
-                        if (face === 'back') offsetX = -D;
-                        else if (face === 'right') offsetX = -(D + W);
-                        el.style.backgroundPosition = `0px 0px, ${offsetX}px 0px`;
-                    } else {
-                        el.style.backgroundPosition = '0px 0px, 0px 0px';
-                    }
-                });
-            }); 
+            if (o.kind === 'cover' && !o.sz && !o.rollM) {
+                el.style.backgroundRepeat = 'no-repeat, no-repeat';
+                el.style.backgroundPosition = 'center, center';
+                el.style.backgroundSize = 'auto, 100% 100%';
+                return;
+            }
+
+            el.style.backgroundRepeat = 'repeat, repeat';
+            let tileW, tileH;
+            if (o.rollM) {
+                tileW = Math.round(o.rollM * R3_PPM);
+                tileH = Math.round(tileW * (o._aspect || 1));
+            } else {
+                const mult = (o.kind === 'xy') ? 6 : 3;
+                tileW = o.sz * mult;
+                tileH = (o.sz2 || o.sz) * mult;
+            }
+            el.style.backgroundSize = `auto, ${tileW}px ${tileH}px`;
+
+            if (sf === 'wall') {
+                let offsetX = 0;
+                if (face === 'back') offsetX = -D;
+                else if (face === 'right') offsetX = -(D + W);
+                el.style.backgroundPosition = `0px 0px, ${offsetX}px 0px`;
+            } else {
+                el.style.backgroundPosition = '0px 0px, 0px 0px';
+            }
+        });
+    });
+}
             const furnEl = document.getElementById('r3-furniture');
             if (furnEl) {
                 const furnId = R3.furniture[R3.active];
@@ -1961,14 +1974,7 @@ function r3LoadPhotos() {
         category: "🛋 Yumshoq mebellar / Мягкая мебель",
         type: "sofa",
         items: [
-            { 
-                id: "3d_sofa_glb", 
-                name: "3D Uglovoy Divan Set (GLB)", 
-                material: "Интерактивная 3D Модель", 
-                coverImg: "./images/sofa-khuvaydo-6.jpg", 
-                is3D: true,
-                desc: "Интерактивная 3D-модель мягкого уголка для визуализатора комнаты." 
-            },
+            
             { 
                 id: "set_6", 
                 name: "Khuvaydo Sofa Set #6", 
@@ -1993,20 +1999,8 @@ function r3LoadPhotos() {
         category: "📐 Индивидуальный заказ / Индивидуальный заказ",
         type: "custom_furniture",
         items: [
-            { 
-                id: "custom_fold_bed", 
-                name: "Кровать-раскладушка / Raskladushka krovat", 
-                material: "Индивидуальный размер / Maxsus o'lcham", 
-                coverImg: "./images/bed-with-2-nightstands-khuvaydo-1.jpg", 
-                desc: "Компактная раскладная кровать под ваши размеры и пожелания." 
-            },
-            { 
-                id: "custom_transformer", 
-                name: "Мебель-трансформер / Transformer mebel", 
-                material: "По чертежам клиента / Mijoz chizmasi bo'yicha", 
-                coverImg: "./images/closet-khuvaydo-1.jpg", 
-                desc: "Шкаф-кровать, раздвижные столы и другие нестандартные решения." 
-            },
+           
+            
             { 
                 id: "custom_other", 
                 name: "✨ Другое (Свой вариант) / Boshqa variant", 
