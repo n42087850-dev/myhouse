@@ -955,21 +955,22 @@
     if (o.kind === 'cover' || o.kind === 'tile' || o.kind === 'raw_repeat') {
         return im.src;}
        
-  if (o.kind === 'palm_tile') {
-    const cropX = Math.round(w * 0.04);
-    const cropY = Math.round(h * 0.02);
-    const cw = Math.max(1, w - cropX * 2);
-    const ch = Math.max(1, h - cropY * 2);
-
-    const c = mk(cw, ch);
-    const g = c.getContext('2d');
-    g.drawImage(im, cropX, cropY, cw, ch, 0, 0, cw, ch);
-
-    // Реальное соотношение сторон (высота / ширина) после обрезки
-    o._aspect = ch / cw;
-
-    return c.toDataURL('image/jpeg', 0.92);
+ if (o.kind === 'palm_tile') {
+  // обрезаем фото до одного чистого полотна: 12% по бокам, 4% сверху/снизу
+  const cropX = Math.round(w * 0.12);
+  const cropY = Math.round(h * 0.04);
+  let cw = Math.max(1, w - cropX * 2);
+  let ch = Math.max(1, h - cropY * 2);
+  // высота полотна = ширина * (2.5м / 1.06м), иначе тайл «режется» по горизонтали стенам
+  const targetAspect = 2.5 / (o.rollM || 1.06);  // ≈ 2.36
+  if (ch / cw > targetAspect) ch = Math.round(cw * targetAspect);
+  const c = mk(cw, ch);
+  const g = c.getContext('2d');
+  g.drawImage(im, cropX, cropY, cw, ch, 0, 0, cw, ch);
+  o._aspect = ch / cw;
+  return c.toDataURL('image/jpeg', 0.92);
 }
+ 
        if (o.kind === 'tile_slab') {
         const trim = 8; // чуть сильнее срезаем края, чтобы не попадал белый фон по периметру
         const sw = Math.max(10, w - trim * 2);
@@ -1685,21 +1686,7 @@ function r3LoadPhotos() {
 
                     el.style.backgroundImage = `linear-gradient(rgba(0,0,0,${sh}),rgba(0,0,0,${sh})),url(${o.img})`;
 
-                   if (o.id === 'w-palm-leaves' && sf === 'wall') {
-    const rollWidthM = o.rollM || 1.06;
-    const tileW = Math.max(1, Math.round(rollWidthM * R3_PPM));
-    const aspect = o._aspect || 1;
-    const tileH = Math.max(1, Math.round(tileW * aspect));
-
-    let offsetX = 0;
-    if (face === 'back') offsetX = -D;
-    else if (face === 'right') offsetX = -(D + W);
-
-    el.style.backgroundRepeat = 'repeat';
-    el.style.backgroundSize = `${tileW}px ${tileH}px`;
-    el.style.backgroundPosition = `${offsetX}px 0px`;
-    return;
-} 
+                 
 
                     if (o.kind === 'cover' && !o.sz && !o.rollM) {
                         el.style.backgroundRepeat = 'no-repeat';
