@@ -848,6 +848,56 @@
         };
         const r3Carpet = (g, r, S) => { g.fillStyle = 'hsl(32,18%,66%)'; g.fillRect(0, 0, S, S); for (let i = 0; i < 5000; i++) { g.strokeStyle = `rgba(${r() > .5 ? '255,255,255' : '60,45,30'},${(r() * .18).toFixed(3)})`; const x = r() * S, y = r() * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 4, y + (r() - .5) * 4); g.stroke(); } };
         const r3Slats = (g, r, S) => { for (let y = 0; y < S; y += 16) { g.fillStyle = `hsl(30,45%,${46 + r() * 8}%)`; g.fillRect(0, y, S, 12); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y + 12, S, 4); } };
+        // ===== HYBRID SEAMLESS: crop + mirror (для хаотичных/штукатурных обоев) =====
+    function hybridSeamless(src, w, h, o, blend = false) {
+    const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
+    
+    // 1. Кроп: убираем поля/блики по краям рулона
+    const cx = Math.round(w * 0.06), cy = Math.round(h * 0.06);
+    const cw = Math.max(1, w - cx * 2), ch = Math.max(1, h - cy * 2);
+    const temp = mk(cw, ch), tg = temp.getContext('2d');
+    tg.drawImage(src, cx, cy, cw, ch, 0, 0, cw, ch);
+    
+    // 2. Mirror-тайл 2x2: зеркало даёт идеальную бесшовность на всех 4 стыках
+    const outW = cw * 2, outH = ch * 2;
+    const c = mk(outW, outH), g = c.getContext('2d');
+    g.drawImage(temp, 0, 0);
+    g.save(); g.scale(-1, 1);  g.drawImage(temp, -cw, 0);   g.restore();
+    g.save(); g.scale(1, -1);  g.drawImage(temp, 0, -ch);   g.restore();
+    g.save(); g.scale(-1, -1); g.drawImage(temp, -cw, -ch); g.restore();
+    
+    // 3. Опциональный blend по ЦЕНТРАЛЬНЫМ швам (сглаживает «разворот» узора)
+    if (blend) {
+        const idata = g.getImageData(0, 0, outW, outH), d = idata.data;
+        const bw = Math.max(4, Math.floor(cw * 0.08));
+        // вертикальный шов в x = cw
+        for (let y = 0; y < outH; y++) {
+            for (let x = 0; x < bw; x++) {
+                const t = x / bw;
+                const iL = (y * outW + (cw - bw + x)) * 4;
+                const iR = (y * outW + (cw + x)) * 4;
+                d[iL] = d[iL] * (1 - t) + d[iR] * t;
+                d[iL+1] = d[iL+1] * (1 - t) + d[iR+1] * t;
+                d[iL+2] = d[iL+2] * (1 - t) + d[iR+2] * t;
+            }
+        }
+        // горизонтальный шов в y = ch
+        for (let x = 0; x < outW; x++) {
+            for (let y = 0; y < bw; y++) {
+                const t = y / bw;
+                const iT = ((ch - bw + y) * outW + x) * 4;
+                const iB = ((ch + y) * outW + x) * 4;
+                d[iT] = d[iT] * (1 - t) + d[iB] * t;
+                d[iT+1] = d[iT+1] * (1 - t) + d[iB+1] * t;
+                d[iT+2] = d[iT+2] * (1 - t) + d[iB+2] * t;
+            }
+        }
+        g.putImageData(idata, 0, 0);
+    }
+    
+    o._aspect = ch / cw;   // пропорция одного рулона (не всего тайла)
+    return c.toDataURL('image/jpeg', 0.92);
+}
 
         // --- каталог вариантов ---
        const R3_OPTS = {
@@ -903,7 +953,7 @@
     { id: 'w-chevron-gold', v: 'wallpaper', uz: "Gulqog'oz-7", ru: "Обои-7", rooms: R3_DRY, file: 'oboi_8.jpg', kind: 'chevron_stack', rollM: 1.06 },
     { id: 'w-brush-gray', v: 'wallpaper', uz: "Gulqog'oz-8", ru: "Обои-8", rooms: R3_DRY, file: 'oboi_9.jpg', kind: 'roll_crop_blend', sz: 65 },
     { id: 'w-brush-beige', v: 'wallpaper', uz: "Gulqog'oz-9", ru: "Обои-9", rooms: R3_DRY, file: 'oboi_10.jpg', kind: 'roll_crop_blend', sz: 65 },
-    { id: 'w-great-paper', v: 'wallpaper', uz: "Gulqog'oz-11", ru: "Обои-11", rooms: R3_DRY, file: 'oboi_11.jpg', kind: 'xy', sz: 55 },
+    { id: 'w-great-paper', v: 'wallpaper', uz: "Gulqog'oz-11", ru: "Обои-11", rooms: R3_DRY, file: 'oboi_11.jpg', kind: 'hybrid', sz: 55 },
     { id: 'w-good-paper', v: 'wallpaper', uz: "Gulqog'oz-12", ru: "Обои-12", rooms: R3_DRY, file: 'oboi_12.jpg', kind: 'roll_crop_blend', sz: 65 },
     { id: 'w-awesome-paper', v: 'wallpaper', uz: "Gulqog'oz-1", ru: "Обои-01", rooms: R3_DRY, file: 'oboi_1.jpg', kind: 'blend', sz: 50 },          
     { id: 'w-kg-1', v: 'tile', uz: "Keramogranit №1", ru: "Керамогранит №1", rooms: R3_KBW, file: 'keramogranit-1.jpg', kind: 'tile_slab', sz: 65 },
@@ -955,21 +1005,7 @@
     if (o.kind === 'cover' || o.kind === 'tile' || o.kind === 'raw_repeat') {
         return im.src;}
        
- if (o.kind === 'palm_tile') {
-  // обрезаем фото до одного чистого полотна: 12% по бокам, 4% сверху/снизу
-  const cropX = Math.round(w * 0.12);
-  const cropY = Math.round(h * 0.04);
-  let cw = Math.max(1, w - cropX * 2);
-  let ch = Math.max(1, h - cropY * 2);
-  // высота полотна = ширина * (2.5м / 1.06м), иначе тайл «режется» по горизонтали стенам
-  const targetAspect = 2.5 / (o.rollM || 1.06);  // ≈ 2.36
-  if (ch / cw > targetAspect) ch = Math.round(cw * targetAspect);
-  const c = mk(cw, ch);
-  const g = c.getContext('2d');
-  g.drawImage(im, cropX, cropY, cw, ch, 0, 0, cw, ch);
-  o._aspect = ch / cw;
-  return c.toDataURL('image/jpeg', 0.92);
-}
+ if (o.kind === 'hybrid') return hybridSeamless(im, o);
  
        if (o.kind === 'tile_slab') {
         const trim = 8; // чуть сильнее срезаем края, чтобы не попадал белый фон по периметру
