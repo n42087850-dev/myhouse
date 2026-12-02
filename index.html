@@ -3645,15 +3645,17 @@ function placeThreeFurnitureModel(raw) {
     const container = document.getElementById('r3-scene');
     if (!container) return;
 
+    // Сбрасываем трансформации
     raw.rotation.set(0, 0, 0);
     raw.scale.set(1, 1, 1);
     raw.position.set(0, 0, 0);
     raw.updateMatrixWorld(true);
 
+    // Вычисляем bounding box
     let box = new THREE.Box3().setFromObject(raw);
     let size = box.getSize(new THREE.Vector3());
 
-    // Если модель экспортирована лёжа (Z значительно больше Y), ставим её вертикально
+    // Если модель лежит на боку (Z >> Y), ставим её вертикально
     if (size.z > size.y * 1.35) {
         raw.rotation.x = -Math.PI / 2;
         raw.updateMatrixWorld(true);
@@ -3661,8 +3663,8 @@ function placeThreeFurnitureModel(raw) {
         size = box.getSize(new THREE.Vector3());
     }
 
-    // Разворачиваем длинной стороной вдоль задней стены (ось X)
-    if (size.z > size.x) {
+    // Разворачиваем длинной стороной вдоль оси X (вдоль задней стены)
+    if (size.x > size.z) {
         raw.rotation.y += Math.PI / 2;
         raw.updateMatrixWorld(true);
         box.setFromObject(raw);
@@ -3671,7 +3673,7 @@ function placeThreeFurnitureModel(raw) {
 
     const { roomW, roomH, roomD, mToUnit, dims } = getSyncedRoomMetrics(container, threeCamera);
 
-    // Масштабируем ПРОПОРЦИОНАЛЬНО (uniform scale), чтобы мебель не плющило!
+    // Масштабируем пропорционально
     const desiredW = (currentItemMeta && currentItemMeta.widthM)
         ? Math.min(currentItemMeta.widthM * mToUnit, roomW * 0.94)
         : roomW * 0.85;
@@ -3684,15 +3686,21 @@ function placeThreeFurnitureModel(raw) {
     raw.scale.setScalar(finalScale);
     raw.updateMatrixWorld(true);
 
-    // Ставим ровно на пол (y = -roomH / 2) и прижимаем спинкой к задней стене (z = -roomD / 2)
+    // Пересчитываем bounding box после масштабирования
     box.setFromObject(raw);
+    size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
 
-    raw.position.x = -center.x;
-    raw.position.y = (-roomH / 2) - box.min.y;
-    raw.position.z = (-roomD / 2) - box.min.z + 0.01;
+    // Позиционируем: на полу и прижата к задней стене
+    // Пол находится на Y = -roomH/2 (в локальных координатах roomPivot)
+    // Задняя стена находится на Z = -roomD/2
+    raw.position.x = -center.x;  // Центрируем по X
+    raw.position.y = (-roomH / 2) - box.min.y;  // Ставим на пол
+    raw.position.z = (-roomD / 2) - box.min.z + 0.02;  // Прижимаем к задней стене
+
     raw.updateMatrixWorld(true);
 }
+    
 
 function syncThreeWithCssRoom() {
     if (!threeRenderer || !threeCamera || !roomPivot) return;
@@ -3731,7 +3739,7 @@ function syncThreeWithCssRoom() {
 
 function setRoom3DModel(item) {
     currentItemMeta = item || null;
-
+    
     if (!item || !item.glb) {
         if (activeModel3D && roomPivot) {
             roomPivot.remove(activeModel3D);
@@ -3744,23 +3752,30 @@ function setRoom3DModel(item) {
     initThreeOverlay();
     if (!gltfLoader || !roomPivot) return;
 
+    // Если модель уже загружена, просто показываем её
     if (currentLoadedGlb === item.glb && activeModel3D) {
+        if (!roomPivot.children.includes(activeModel3D)) {
+            roomPivot.add(activeModel3D);
+        }
         activeModel3D.visible = true;
-        placeThreeFurnitureModel(activeModel3D);
         return;
     }
 
     currentLoadedGlb = item.glb;
-
+    
     gltfLoader.load(
         item.glb,
         function(gltf) {
             if (currentLoadedGlb !== item.glb) return;
+            
+            // Удаляем старую модель
             if (activeModel3D) {
                 roomPivot.remove(activeModel3D);
             }
-
+            
             const model = gltf.scene;
+            
+            // Настраиваем материалы
             model.traverse(function(child) {
                 if (child.isMesh && child.material) {
                     const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -3771,10 +3786,11 @@ function setRoom3DModel(item) {
                     });
                 }
             });
-
+            
             activeModel3D = model;
+            
+            // ВАЖНО: добавляем модель в roomPivot, чтобы она вращалась вместе с комнатой
             roomPivot.add(activeModel3D);
-            placeThreeFurnitureModel(activeModel3D);
         },
         undefined,
         function(err) {
