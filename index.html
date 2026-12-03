@@ -3649,15 +3649,17 @@ function placeThreeFurnitureModel(raw) {
     const container = document.getElementById('r3-scene');
     if (!container) return;
 
+    // 1. Сбрасываем все трансформации
     raw.rotation.set(0, 0, 0);
     raw.scale.set(1, 1, 1);
     raw.position.set(0, 0, 0);
     raw.updateMatrixWorld(true);
 
+    // 2. Вычисляем начальные габариты модели
     let box = new THREE.Box3().setFromObject(raw);
     let size = box.getSize(new THREE.Vector3());
 
-    // 1. Если модель лежит на боку (Z >> Y), ставим вертикально
+    // Если модель лежит на боку (Z >> Y), ставим её вертикально
     if (size.z > size.y * 1.35) {
         raw.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
         raw.updateMatrixWorld(true);
@@ -3665,7 +3667,7 @@ function placeThreeFurnitureModel(raw) {
         size = box.getSize(new THREE.Vector3());
     }
 
-    // 2. Разворачиваем вдоль оси X (если не запрещено в метаданных)
+    // Разворачиваем длинной стороной вдоль задней стены (ось X)
     if (!currentItemMeta?.keepOrientation && size.z > size.x) {
         raw.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
         raw.updateMatrixWorld(true);
@@ -3673,42 +3675,65 @@ function placeThreeFurnitureModel(raw) {
         size = box.getSize(new THREE.Vector3());
     }
 
-    const { roomW, roomH, roomD, mToUnit } = getSyncedRoomMetrics(container, threeCamera);
-    const isWallCover = currentItemMeta && currentItemMeta.coversWall;
+    // 3. Измеряем реальные границы самой 3D-комнаты прямо со сцены
+    const roomBox = new THREE.Box3();
+    const sceneRef = raw.parent || (typeof threeScene !== 'undefined' ? threeScene : null);
+
+    if (sceneRef) {
+        sceneRef.traverse((obj) => {
+            if (obj.isMesh && obj !== raw && !raw.getObjectById(obj.id)) {
+                roomBox.expandByObject(obj);
+            }
+        });
+    }
+
+    // Берём реальные размеры комнаты со сцены (если сцена пустая — фоллбэк на метрики)
+    const fallback = getSyncedRoomMetrics(container, threeCamera);
+    const hasRealRoom = !roomBox.isEmpty() && (roomBox.max.x - roomBox.min.x) > 0.1;
+
+    const realRoomW = hasRealRoom ? (roomBox.max.x - roomBox.min.x) : fallback.roomW;
+    const realRoomH = hasRealRoom ? (roomBox.max.y - roomBox.min.y) : fallback.roomH;
+    const realRoomD = hasRealRoom ? (roomBox.max.z - roomBox.min.z) : fallback.roomD;
+
+    const roomMinX = hasRealRoom ? roomBox.min.x : -realRoomW / 2;
+    const roomMaxX = hasRealRoom ? roomBox.max.x : realRoomW / 2;
+    const roomMinY = hasRealRoom ? roomBox.min.y : -realRoomH / 2;
+    const roomMinZ = hasRealRoom ? roomBox.min.z : -realRoomD / 2;
+
+    // 4. Определяем, кухонный ли это гарнитур (по флагу ИЛИ по названию/пропорциям)
+    const itemName = String(currentItemMeta?.name || currentItemMeta?.title || raw.name || '').toLowerCase();
+    const isKitchenByName = itemName.includes('кух') || itemName.includes('oshxona') || itemName.includes('garnitur') || itemName.includes('kitchen');
+    const isWallCover = Boolean(currentItemMeta?.coversWall || isKitchenByName);
 
     if (isWallCover) {
-        // === КУХОННЫЙ ГАРНИТУР ===
-        const desiredD = (currentItemMeta.depthM || 0.6) * mToUnit;
-        const scaleX = roomW / (size.x || 1);
-        const scaleY = roomH / (size.y || 1);
-        const scaleZ = Math.min(desiredD, roomD * 0.45) / (size.z || 1);
+        // === КУХОННЫЙ ГАРНИТУР: на всю стену от пола до потолка ===
+        const scaleX = realRoomW / (size.x || 1);
+        const scaleY = realRoomH / (size.y || 1);
+        const scaleZ = (realRoomD * 0.2) / (size.z || 1); // глубина 20% от длины комнаты
 
         raw.scale.set(scaleX, scaleY, scaleZ);
     } else {
         // === ОБЫЧНАЯ МЕБЕЛЬ ===
-        const desiredW = (currentItemMeta && currentItemMeta.widthM)
-            ? Math.min(currentItemMeta.widthM * mToUnit, roomW * 0.94)
-            : roomW * 0.85;
-        const scaleByW = desiredW / (size.x || 1);
-        const scaleByH = (roomH * 0.88) / (size.y || 1);
-        const scaleByD = (roomD * 0.45) / (size.z || 1);
-        const finalScale = Math.min(scaleByW, scaleByH, scaleByD);
-
-        raw.scale.setScalar(finalScale);
+        const scaleByW = (realRoomW * 0.65) / (size.x || 1);
+        const scaleByH = (realRoomH * 0.65) / (size.y || 1);
+        const scaleByD = (realRoomD * 0.40) / (size.z || 1);
+        raw.scale.setScalar(Math.min(scaleByW, scaleByH, scaleByD));
     }
 
     raw.updateMatrixWorld(true);
 
-    // 3. Пересчитываем габариты и ставим на пол у задней стены
+    // 5. Пересчитываем габариты после масштабирования и прижимаем к полу и стенам
     box.setFromObject(raw);
     const center = box.getCenter(new THREE.Vector3());
+    const roomCenterX = (roomMinX + roomMaxX) / 2;
 
-    raw.position.x = -center.x;
-    raw.position.y = (-roomH / 2) - box.min.y;
-    raw.position.z = (-roomD / 2) - box.min.z + 0.01;
+    raw.position.x += roomCenterX - center.x;
+    raw.position.y += roomMinY - box.min.y;
+    raw.position.z += roomMinZ - box.min.z + 0.01;
 
     raw.updateMatrixWorld(true);
 }
+
 
    function syncThreeWithCssRoom() {
     if (!threeRenderer || !threeCamera || !roomPivot) return;
