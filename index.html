@@ -3711,9 +3711,7 @@ function placeThreeFurnitureModel(raw) {
     raw.position.z = (-roomD / 2) - box.min.z + 0.01;
     raw.updateMatrixWorld(true);
 }
-    
-
-function syncThreeWithCssRoom() {
+   function syncThreeWithCssRoom() {
     if (!threeRenderer || !threeCamera || !roomPivot) return;
     const container = document.getElementById('r3-scene');
     if (!container) return;
@@ -3721,18 +3719,14 @@ function syncThreeWithCssRoom() {
     const w = container.clientWidth || 392;
     const h = container.clientHeight || 400;
     const canvas = threeRenderer.domElement;
+    
     if (canvas.width !== Math.round(w * threeRenderer.getPixelRatio()) ||
         canvas.height !== Math.round(h * threeRenderer.getPixelRatio())) {
         threeCamera.aspect = w / h;
         threeCamera.updateProjectionMatrix();
         threeRenderer.setSize(w, h, false);
     }
-
-    if (activeModel3D) {
-        placeThreeFurnitureModel(activeModel3D);
-    }
-
-    // Синхронизируем углы поворота и сдвиг с CSS-комнатой (R3.yaw, R3.pitch, R3.panX, R3.panY)
+       // Синхронизируем вращение roomPivot с CSS-комнатой
     const yawRad = THREE.MathUtils.degToRad(R3.yaw || 0);
     const pitchRad = THREE.MathUtils.degToRad(-(R3.pitch || 0));
 
@@ -3740,10 +3734,11 @@ function syncThreeWithCssRoom() {
     roomPivot.rotation.y = yawRad;
     roomPivot.rotation.x = pitchRad;
 
+    // Синхронизируем смещение (pan)
     const vFovRad = THREE.MathUtils.degToRad(threeCamera.fov);
     const viewH = 2 * Math.tan(vFovRad / 2) * threeCamera.position.z;
     const pxToUnit = viewH / h;
-
+    
     roomPivot.position.x = (R3.panX || 0) * pxToUnit;
     roomPivot.position.y = -(R3.panY || 0) * pxToUnit;
 }
@@ -3809,6 +3804,7 @@ function setRoom3DModel(item) {
         }
     );
 }
+
 </script>
 </body>
 </html>
