@@ -2070,7 +2070,11 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         category: "🍳 Oshxona mebellari / Кухонные гарнитуры",
         type: "kitchen",
         items: [
-            { id: "k9", name: "Khuvaydo Kitchen #9", coverImg: "./images/kitchen-khuvaydo-9.jpg", images: ["./images/kitchen-khuvaydo-9.jpg"], glb: "./glb_models/kitchen_9.glb", widthM: 3.4, coversWall: true, coverArea: 7.5, desc: "Zamonaviy oshxona garnituri #9." },
+            { id: "k9", name: "Khuvaydo Kitchen #9", coverImg: "./images/kitchen-khuvaydo-9.jpg",
+  images: ["./images/kitchen-khuvaydo-9.jpg"],
+  glb: "./glb_models/kitchen-9.glb",
+  widthM: 3.4, coversWall: true, coverArea: 7.5,
+  desc: "Zamonaviy oshxona garnituri #9." },
             { id: "k10", name: "Khuvaydo Kitchen #10", coverImg: "./images/kitchen-khuvaydo-10.jpg", images: ["./images/kitchen-khuvaydo-10.jpg"], desc: "Keng va qulay oshxona garnituri #10." },
             { id: "k11", name: "Khuvaydo Kitchen #11", coverImg: "./images/kitchen-khuvaydo-11.jpg", images: ["./images/kitchen-khuvaydo-11.jpg"], desc: "Etnik modern uslubidagi oshxona #11." },
             { id: "k12", name: "Khuvaydo Kitchen #12", coverImg: "./images/kitchen-khuvaydo-12.jpg", images: ["./images/kitchen-khuvaydo-12.jpg"], desc: "Kompakt oshxona garnituri #12." },
@@ -3645,17 +3649,15 @@ function placeThreeFurnitureModel(raw) {
     const container = document.getElementById('r3-scene');
     if (!container) return;
 
-    // Сбрасываем трансформации
     raw.rotation.set(0, 0, 0);
     raw.scale.set(1, 1, 1);
     raw.position.set(0, 0, 0);
     raw.updateMatrixWorld(true);
 
-    // Вычисляем bounding box
     let box = new THREE.Box3().setFromObject(raw);
     let size = box.getSize(new THREE.Vector3());
 
-    // Если модель лежит на боку (Z >> Y), ставим её вертикально
+    // Если модель лежит на боку — ставим вертикально
     if (size.z > size.y * 1.35) {
         raw.rotation.x = -Math.PI / 2;
         raw.updateMatrixWorld(true);
@@ -3663,41 +3665,50 @@ function placeThreeFurnitureModel(raw) {
         size = box.getSize(new THREE.Vector3());
     }
 
-    // Разворачиваем длинной стороной вдоль оси X (вдоль задней стены)
-    if (size.x > size.z) {
+    // Разворачиваем длинной стороной вдоль задней стены (ось X)
+    if (size.z > size.x) {
         raw.rotation.y += Math.PI / 2;
         raw.updateMatrixWorld(true);
         box.setFromObject(raw);
         size = box.getSize(new THREE.Vector3());
     }
 
-    const { roomW, roomH, roomD, mToUnit, dims } = getSyncedRoomMetrics(container, threeCamera);
+    const { roomW, roomH, roomD, mToUnit } = getSyncedRoomMetrics(container, threeCamera);
 
-    // Масштабируем пропорционально
-    const desiredW = (currentItemMeta && currentItemMeta.widthM)
-        ? Math.min(currentItemMeta.widthM * mToUnit, roomW * 0.94)
-        : roomW * 0.85;
+    let finalScale;
+    const isWallCover = currentItemMeta && currentItemMeta.coversWall;
 
-    const scaleByW = desiredW / (size.x || 1);
-    const scaleByH = (roomH * 0.88) / (size.y || 1);
-    const scaleByD = (roomD * 0.45) / (size.z || 1);
-    const finalScale = Math.min(scaleByW, scaleByH, scaleByD);
+    if (isWallCover) {
+        // === КУХОННЫЙ ГАРНИТУР: растягиваем строго пол → потолок ===
+        finalScale = roomH / (size.y || 1);
+
+        // Если при этом гарнитур вылезает за боковые стены — ограничиваем
+        // по ширине, но не меньше 90% высоты (чтобы всё-таки был "почти до потолка")
+        const maxScaleByW = (roomW * 0.98) / (size.x || 1);
+        const minScaleByH = (roomH * 0.9)  / (size.y || 1);
+        finalScale = Math.max(minScaleByH, Math.min(finalScale, maxScaleByW));
+    } else {
+        // === Обычная мебель (диван, кровать) — пропорционально ===
+        const desiredW = (currentItemMeta && currentItemMeta.widthM)
+            ? Math.min(currentItemMeta.widthM * mToUnit, roomW * 0.94)
+            : roomW * 0.85;
+        const scaleByW = desiredW / (size.x || 1);
+        const scaleByH = (roomH * 0.88) / (size.y || 1);
+        const scaleByD = (roomD * 0.45) / (size.z || 1);
+        finalScale = Math.min(scaleByW, scaleByH, scaleByD);
+    }
 
     raw.scale.setScalar(finalScale);
     raw.updateMatrixWorld(true);
 
-    // Пересчитываем bounding box после масштабирования
+    // Пересчитываем box после масштабирования
     box.setFromObject(raw);
-    size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
 
-    // Позиционируем: на полу и прижата к задней стене
-    // Пол находится на Y = -roomH/2 (в локальных координатах roomPivot)
-    // Задняя стена находится на Z = -roomD/2
-    raw.position.x = -center.x;  // Центрируем по X
-    raw.position.y = (-roomH / 2) - box.min.y;  // Ставим на пол
-    raw.position.z = (-roomD / 2) - box.min.z + 0.02;  // Прижимаем к задней стене
-
+    // Ставим ровно на пол и прижимаем к задней стене
+    raw.position.x = -center.x;
+    raw.position.y = (-roomH / 2) - box.min.y;
+    raw.position.z = (-roomD / 2) - box.min.z + 0.01;
     raw.updateMatrixWorld(true);
 }
     
