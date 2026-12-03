@@ -3657,7 +3657,6 @@ function placeThreeFurnitureModel(raw) {
     let box = new THREE.Box3().setFromObject(raw);
     let size = box.getSize(new THREE.Vector3());
 
-    // Если модель лежит на боку — ставим вертикально
     if (size.z > size.y * 1.35) {
         raw.rotation.x = -Math.PI / 2;
         raw.updateMatrixWorld(true);
@@ -3665,7 +3664,6 @@ function placeThreeFurnitureModel(raw) {
         size = box.getSize(new THREE.Vector3());
     }
 
-    // Разворачиваем длинной стороной вдоль задней стены (ось X)
     if (size.z > size.x) {
         raw.rotation.y += Math.PI / 2;
         raw.updateMatrixWorld(true);
@@ -3673,7 +3671,7 @@ function placeThreeFurnitureModel(raw) {
         size = box.getSize(new THREE.Vector3());
     }
 
-    const { roomW, roomH, roomD, mToUnit } = getSyncedRoomMetrics(container, threeCamera);
+    const { roomW, roomH, roomD, mToUnit, dims } = getSyncedRoomMetrics(container, threeCamera);
 
     let finalScale;
     const isWallCover = currentItemMeta && currentItemMeta.coversWall;
@@ -3682,13 +3680,11 @@ function placeThreeFurnitureModel(raw) {
         // === КУХОННЫЙ ГАРНИТУР: растягиваем строго пол → потолок ===
         finalScale = roomH / (size.y || 1);
 
-        // Если при этом гарнитур вылезает за боковые стены — ограничиваем
-        // по ширине, но не меньше 90% высоты (чтобы всё-таки был "почти до потолка")
+        // Если при этом гарнитур вылезает за боковые стены — ограничиваем по ширине
         const maxScaleByW = (roomW * 0.98) / (size.x || 1);
-        const minScaleByH = (roomH * 0.9)  / (size.y || 1);
-        finalScale = Math.max(minScaleByH, Math.min(finalScale, maxScaleByW));
+        finalScale = Math.min(finalScale, maxScaleByW);
     } else {
-        // === Обычная мебель (диван, кровать) — пропорционально ===
+        // === Обычная мебель: пропорционально с отступами ===
         const desiredW = (currentItemMeta && currentItemMeta.widthM)
             ? Math.min(currentItemMeta.widthM * mToUnit, roomW * 0.94)
             : roomW * 0.85;
@@ -3701,11 +3697,10 @@ function placeThreeFurnitureModel(raw) {
     raw.scale.setScalar(finalScale);
     raw.updateMatrixWorld(true);
 
-    // Пересчитываем box после масштабирования
     box.setFromObject(raw);
+    size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
 
-    // Ставим ровно на пол и прижимаем к задней стене
     raw.position.x = -center.x;
     raw.position.y = (-roomH / 2) - box.min.y;
     raw.position.z = (-roomD / 2) - box.min.z + 0.01;
