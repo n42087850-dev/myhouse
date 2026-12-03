@@ -3566,6 +3566,14 @@ if (gltfLoader && THREE.DRACOLoader) {
     gltfLoader.setDRACOLoader(dracoLoader);
 }
 
+/*
+ * ВАЖНО: сцена Three.js теперь работает в тех же единицах, что и CSS-комната (пиксели, R3_PPM px = 1 м).
+ * Комната в координатах roomPivot (до его масштаба/поворота):
+ *   X: от -W/2 до +W/2   (W = ширина * R3_PPM)
+ *   Y: от -H/2 (пол) до +H/2 (потолок)   (H = высота * R3_PPM)
+ *   Z: от -D/2 (задняя стена) до +D/2    (D = длина * R3_PPM)
+ * Камера, perspective, масштаб, поворот и pan повторяют CSS-комнату в syncThreeWithCssRoom().
+ */
 function initThreeOverlay() {
     if (threeRenderer || typeof THREE === 'undefined') return;
     const canvas = document.getElementById('three-canvas');
@@ -3577,10 +3585,9 @@ function initThreeOverlay() {
 
     threeScene = new THREE.Scene();
 
-    // Угол обзора 38° хорошо совпадает с perspective CSS-комнаты
-    threeCamera = new THREE.PerspectiveCamera(38, w / h, 0.05, 50);
-    threeCamera.position.set(0, 0, 4.2);
-    threeCamera.lookAt(0, 0, 0);
+    // fov/позиция камеры выставляются каждый кадр в syncThreeWithCssRoom() под CSS perspective
+    threeCamera = new THREE.PerspectiveCamera(38, w / h, 10, 20000);
+    threeCamera.position.set(0, 0, 1050);
 
     threeRenderer = new THREE.WebGLRenderer({
         canvas: canvas,
@@ -3594,7 +3601,6 @@ function initThreeOverlay() {
     threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     threeRenderer.toneMappingExposure = 1.05;
 
-    // Мягкий студийный свет, чтобы материалы и фасады не были ни чёрными, ни белыми
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.15);
     hemiLight.position.set(0, 3, 2);
     threeScene.add(hemiLight);
@@ -3620,122 +3626,94 @@ function initThreeOverlay() {
     animateThree();
 }
 
-function getSyncedRoomMetrics(container, camera) {
-    const w = container.clientWidth || 392;
-    const h = container.clientHeight || 400;
-    const aspect = w / h;
+/**
+ * Ставит мебель в комнату:
+ *  - прижимает к полу и к задней стене;
+ *  - если coversWall (кухня) — растягивает на всю стену, от пола до потолка.
+ *
+ * holder  — Group без поворота: на нём только scale и position (оси = оси комнаты).
+ * model   — gltf.scene внутри holder: на нём только поворот.
+ * Так растяжение идёт строго по осям комнаты, даже если модель повернута.
+ *
+ * Необязательные флаги в каталоге (item): standUp, keepUpright, isLowFurniture,
+ * keepOrientation, flipFront, coversWall, widthM.
+ */
+function placeThreeFurnitureModel(holder) {
+    if (!holder || !holder.userData.model) return;
+    const model = holder.userData.model;
+    const meta = currentItemMeta || {};
 
-    const vFovRad = THREE.MathUtils.degToRad(camera.fov);
-    const viewH = 2 * Math.tan(vFovRad / 2) * camera.position.z;
-    const viewW = viewH * aspect;
+    // Меряем вне roomPivot, чтобы bbox был в координатах комнаты (без его scale/rotation)
+    const parent = holder.parent;
+    if (parent) parent.remove(holder);
 
-    const d = (typeof r3Dims === 'function') ? r3Dims() : { l: 4, w: 3.5, h: 2.7 };
-    const zoom = (typeof R3 !== 'undefined' && R3.zoom) ? R3.zoom : 1;
+    const dims = (typeof r3Dims === 'function') ? r3Dims() : { l: 4, w: 3.5, h: 2.7 };
+    const W = dims.w * R3_PPM, H = dims.h * R3_PPM, D = dims.l * R3_PPM;
 
-    // Приводим метры комнаты к единицам сцены Three.js пропорционально CSS-боксу
-    const mToUnit = Math.min(viewW / Math.max(d.w, d.l), viewH / d.h) * 0.62 * zoom;
+    // 1. Сброс
+    holder.position.set(0, 0, 0);
+    holder.rotation.set(0, 0, 0);
+    holder.scale.set(1, 1, 1);
+    model.rotation.set(0, 0, 0);
+    model.position.set(0, 0, 0);
 
-    return {
-        roomW: d.w * mToUnit,
-        roomH: d.h * mToUnit,
-        roomD: d.l * mToUnit,
-        mToUnit: mToUnit,
-        dims: d
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    const measure = () => {
+        holder.updateMatrixWorld(true);
+        box.setFromObject(holder);
+        box.getSize(size);
     };
-}
+    measure();
 
-function placeThreeFurnitureModel(raw) {
-    if (!threeCamera) return;
-    const container = document.getElementById('r3-scene');
-    if (!container) return;
-
-    // 1. Сбрасываем все трансформации
-    raw.rotation.set(0, 0, 0);
-    raw.scale.set(1, 1, 1);
-    raw.position.set(0, 0, 0);
-    raw.updateMatrixWorld(true);
-
-    // 2. Вычисляем начальные габариты модели
-    let box = new THREE.Box3().setFromObject(raw);
-    let size = box.getSize(new THREE.Vector3());
-
-    // Если модель лежит на боку (Z >> Y), ставим её вертикально
-    if (size.z > size.y * 1.35) {
-        raw.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
-        raw.updateMatrixWorld(true);
-        box.setFromObject(raw);
-        size = box.getSize(new THREE.Vector3());
+    // 2. Ориентация (поворачиваем только model)
+    const needStandUp = meta.standUp ||
+        (!meta.keepUpright && !meta.isLowFurniture && size.z > size.y * 1.35);
+    if (needStandUp) {
+        model.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+        measure();
+    }
+    if (!meta.keepOrientation && size.z > size.x) {
+        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+        measure();
+    }
+    if (meta.flipFront) {
+        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI);
+        measure();
     }
 
-    // Разворачиваем длинной стороной вдоль задней стены (ось X)
-    if (!currentItemMeta?.keepOrientation && size.z > size.x) {
-        raw.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-        raw.updateMatrixWorld(true);
-        box.setFromObject(raw);
-        size = box.getSize(new THREE.Vector3());
-    }
-
-    // 3. Измеряем реальные границы самой 3D-комнаты прямо со сцены
-    const roomBox = new THREE.Box3();
-    const sceneRef = raw.parent || (typeof threeScene !== 'undefined' ? threeScene : null);
-
-    if (sceneRef) {
-        sceneRef.traverse((obj) => {
-            if (obj.isMesh && obj !== raw && !raw.getObjectById(obj.id)) {
-                roomBox.expandByObject(obj);
-            }
-        });
-    }
-
-    // Берём реальные размеры комнаты со сцены (если сцена пустая — фоллбэк на метрики)
-    const fallback = getSyncedRoomMetrics(container, threeCamera);
-    const hasRealRoom = !roomBox.isEmpty() && (roomBox.max.x - roomBox.min.x) > 0.1;
-
-    const realRoomW = hasRealRoom ? (roomBox.max.x - roomBox.min.x) : fallback.roomW;
-    const realRoomH = hasRealRoom ? (roomBox.max.y - roomBox.min.y) : fallback.roomH;
-    const realRoomD = hasRealRoom ? (roomBox.max.z - roomBox.min.z) : fallback.roomD;
-
-    const roomMinX = hasRealRoom ? roomBox.min.x : -realRoomW / 2;
-    const roomMaxX = hasRealRoom ? roomBox.max.x : realRoomW / 2;
-    const roomMinY = hasRealRoom ? roomBox.min.y : -realRoomH / 2;
-    const roomMinZ = hasRealRoom ? roomBox.min.z : -realRoomD / 2;
-
-    // 4. Определяем, кухонный ли это гарнитур (по флагу ИЛИ по названию/пропорциям)
-    const itemName = String(currentItemMeta?.name || currentItemMeta?.title || raw.name || '').toLowerCase();
-    const isKitchenByName = itemName.includes('кух') || itemName.includes('oshxona') || itemName.includes('garnitur') || itemName.includes('kitchen');
-    const isWallCover = Boolean(currentItemMeta?.coversWall || isKitchenByName);
+    // 3. Масштаб (на holder → по осям комнаты)
+    const itemName = String(meta.name || meta.title || '').toLowerCase();
+    const isKitchenByName = ['кух', 'oshxona', 'garnitur', 'kitchen'].some(k => itemName.includes(k));
+    const isWallCover = Boolean(meta.coversWall || isKitchenByName);
 
     if (isWallCover) {
-        // === КУХОННЫЙ ГАРНИТУР: на всю стену от пола до потолка ===
-        const scaleX = realRoomW / (size.x || 1);
-        const scaleY = realRoomH / (size.y || 1);
-        const scaleZ = (realRoomD * 0.2) / (size.z || 1); // глубина 20% от длины комнаты
-
-        raw.scale.set(scaleX, scaleY, scaleZ);
+        holder.scale.set(
+            W / (size.x || 1),            // на всю ширину стены
+            H / (size.y || 1),            // от пола до потолка
+            (D * 0.2) / (size.z || 1)     // глубина 20% длины комнаты
+        );
     } else {
-        // === ОБЫЧНАЯ МЕБЕЛЬ ===
-        const scaleByW = (realRoomW * 0.65) / (size.x || 1);
-        const scaleByH = (realRoomH * 0.65) / (size.y || 1);
-        const scaleByD = (realRoomD * 0.40) / (size.z || 1);
-        raw.scale.setScalar(Math.min(scaleByW, scaleByH, scaleByD));
+        const byW = (meta.widthM ? meta.widthM * R3_PPM : W * 0.65) / (size.x || 1);
+        const byH = (H * 0.65) / (size.y || 1);
+        const byD = (D * 0.40) / (size.z || 1);
+        holder.scale.setScalar(Math.min(byW, byH, byD));
     }
 
-    raw.updateMatrixWorld(true);
-
-    // 5. Пересчитываем габариты после масштабирования и прижимаем к полу и стенам
-    box.setFromObject(raw);
+    // 4. Прижимаем к полу и задней стене, центрируем по X
+    measure();
     const center = box.getCenter(new THREE.Vector3());
-    const roomCenterX = (roomMinX + roomMaxX) / 2;
+    holder.position.set(
+        -center.x,                       // центр комнаты по X = 0
+        -H / 2 - box.min.y,              // пол
+        -D / 2 + 1 - box.min.z           // задняя стена (+1px против z-fighting)
+    );
+    holder.updateMatrixWorld(true);
 
-    raw.position.x += roomCenterX - center.x;
-    raw.position.y += roomMinY - box.min.y;
-    raw.position.z += roomMinZ - box.min.z + 0.01;
-
-    raw.updateMatrixWorld(true);
+    if (parent) parent.add(holder);
 }
 
-
-   function syncThreeWithCssRoom() {
+function syncThreeWithCssRoom() {
     if (!threeRenderer || !threeCamera || !roomPivot) return;
     const container = document.getElementById('r3-scene');
     if (!container) return;
@@ -3743,33 +3721,45 @@ function placeThreeFurnitureModel(raw) {
     const w = container.clientWidth || 392;
     const h = container.clientHeight || 400;
     const canvas = threeRenderer.domElement;
-    
-    if (canvas.width !== Math.round(w * threeRenderer.getPixelRatio()) ||
-        canvas.height !== Math.round(h * threeRenderer.getPixelRatio())) {
+    const pr = threeRenderer.getPixelRatio();
+
+    // CSS: perspective = 1050 * kk px  →  камера на таком же расстоянии
+    const kk = R3.kk || 1;
+    const P = 1050 * kk;
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / P));
+
+    const sizeChanged = canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr);
+    if (sizeChanged) threeRenderer.setSize(w, h, false);
+    if (sizeChanged || Math.abs(threeCamera.fov - fov) > 0.001) {
         threeCamera.aspect = w / h;
+        threeCamera.fov = fov;
         threeCamera.updateProjectionMatrix();
-        threeRenderer.setSize(w, h, false);
     }
-       // Синхронизируем вращение roomPivot с CSS-комнатой
-    const yawRad = THREE.MathUtils.degToRad(R3.yaw || 0);
-    const pitchRad = THREE.MathUtils.degToRad(-(R3.pitch || 0));
+    threeCamera.position.set(0, 0, P);
 
-    roomPivot.rotation.order = 'YXZ';
-    roomPivot.rotation.y = yawRad;
-    roomPivot.rotation.x = pitchRad;
+    // Повторяем CSS: translate3d(px, py, 420*kk - s2*D/2) scale(s2) rotateX(pitch) rotateY(yaw)
+    const s2 = (R3.fit || 1) * (R3.zoom || 1);
+    const D = ((typeof r3Dims === 'function') ? r3Dims().l : 4) * R3_PPM;
 
-    // Синхронизируем смещение (pan)
-    const vFovRad = THREE.MathUtils.degToRad(threeCamera.fov);
-    const viewH = 2 * Math.tan(vFovRad / 2) * threeCamera.position.z;
-    const pxToUnit = viewH / h;
-    
-    roomPivot.position.x = (R3.panX || 0) * pxToUnit;
-    roomPivot.position.y = -(R3.panY || 0) * pxToUnit;
+    // Y в CSS направлен вниз, в Three — вверх: pitch меняет знак.
+    // Порядок 'XYZ' = Rx * Ry, как в CSS "rotateX() rotateY()".
+    roomPivot.rotation.order = 'XYZ';
+    roomPivot.rotation.set(
+        THREE.MathUtils.degToRad(-(R3.pitch || 0)),
+        THREE.MathUtils.degToRad(R3.yaw || 0),
+        0
+    );
+    roomPivot.scale.setScalar(s2);
+    roomPivot.position.set(
+        R3.panX || 0,
+        -(R3.panY || 0),
+        420 * kk - s2 * D / 2
+    );
 }
 
 function setRoom3DModel(item) {
     currentItemMeta = item || null;
-    
+
     if (!item || !item.glb) {
         if (activeModel3D && roomPivot) {
             roomPivot.remove(activeModel3D);
@@ -3782,31 +3772,29 @@ function setRoom3DModel(item) {
     initThreeOverlay();
     if (!gltfLoader || !roomPivot) return;
 
-    // Если модель уже загружена, просто показываем её
+    // Модель уже загружена: показываем и переставляем (размеры комнаты могли измениться)
     if (currentLoadedGlb === item.glb && activeModel3D) {
         if (!roomPivot.children.includes(activeModel3D)) {
             roomPivot.add(activeModel3D);
         }
         activeModel3D.visible = true;
+        placeThreeFurnitureModel(activeModel3D);
         return;
     }
 
     currentLoadedGlb = item.glb;
-    
+
     gltfLoader.load(
         item.glb,
-        function(gltf) {
+        function (gltf) {
             if (currentLoadedGlb !== item.glb) return;
-            
-            // Удаляем старую модель
+
             if (activeModel3D) {
                 roomPivot.remove(activeModel3D);
             }
-            
+
             const model = gltf.scene;
-            
-            // Настраиваем материалы
-            model.traverse(function(child) {
+            model.traverse(function (child) {
                 if (child.isMesh && child.material) {
                     const mats = Array.isArray(child.material) ? child.material : [child.material];
                     mats.forEach(m => {
@@ -3816,14 +3804,18 @@ function setRoom3DModel(item) {
                     });
                 }
             });
-            
-            activeModel3D = model;
-            
-            // ВАЖНО: добавляем модель в roomPivot, чтобы она вращалась вместе с комнатой
-            roomPivot.add(activeModel3D);
+
+            // holder: только scale/position; model: только поворот
+            const holder = new THREE.Group();
+            holder.add(model);
+            holder.userData.model = model;
+
+            activeModel3D = holder;
+            roomPivot.add(holder);
+            placeThreeFurnitureModel(holder);   // <-- раньше функция нигде не вызывалась
         },
         undefined,
-        function(err) {
+        function (err) {
             console.error('Ошибка загрузки GLB модели мебели:', item.glb, err);
         }
     );
