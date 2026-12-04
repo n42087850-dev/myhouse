@@ -2114,9 +2114,9 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 rooms: ["bedroom", "child"],       // показывать в спальне / детской
                 realSize: { w: 1.4 },              // ширина 140 см (глубина 45 см — пропорционально модели)
                 keepUpright: true,
-                keepOrientation: true,
-                place: { wall: "right" },           
-                flipfront: true,// flipFront: true,                // если трюмо смотрит в стену — раскомментируйте
+                keepOrientation: false,        // дать движку самому повернуть и прижать к стене
+                place: { wall: "right" },
+                flipFront: true,               // если зеркало окажется у стены не с той стороны, поставь false
                 desc: "Tryumo va pufik. Hajmi: 140 × 45 см. / Трюмо с пуфом. Размер: 140 × 45 см.",
                 elements: [
                     { name: "Tryumo / Трюмо", size: "140 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 140 }, area: 0.63 }
