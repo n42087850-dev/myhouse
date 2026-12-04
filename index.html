@@ -1624,17 +1624,40 @@ function r3LoadPhotos() {
             }
         }
 
+        // --- мебель в комнате: может быть несколько предметов (кровать + трюмо) ---
+        function r3FurnIds(roomId) {
+            const v = R3.furniture[roomId];
+            return Array.isArray(v) ? v : (v ? [v] : []);
+        }
+        function r3FindFurnItem(id) {
+            let found = null;
+            huvaydoCatalog.forEach(cat => cat.items.forEach(it => { if (it.id === id) found = it; }));
+            return found;
+        }
+        function r3IsMulti(it) { return Boolean(it && (it.multi || it.isBed)); }
+        function r3SelectFurniture(roomId, item) {
+            let ids = r3FurnIds(roomId);
+            if (r3IsMulti(item)) {
+                // кровать/трюмо: повторный клик убирает предмет, остальные «комплектные» остаются
+                if (ids.includes(item.id)) ids = ids.filter(x => x !== item.id);
+                else ids = ids.filter(x => r3IsMulti(r3FindFurnItem(x))).concat(item.id);
+            } else {
+                ids = [item.id];   // кухни / прихожие — как раньше, заменяют всё
+            }
+            R3.furniture[roomId] = ids.length ? ids : null;
+        }
+
         function r3RenderOpts() {
             const box = document.getElementById('r3-opts'); if (!box || R3.active === null) return;
             const sf = R3.tab, type = r3Type(R3.active);
             box.innerHTML = '';
 
             if (sf === 'furniture') {
-                const curFurnId = R3.furniture[R3.active] || null;
+                const curIds = r3FurnIds(R3.active);
 
                 const noneBtn = document.createElement('button');
                 noneBtn.type = 'button'; noneBtn.className = 'r3-opt';
-                noneBtn.setAttribute('aria-pressed', !curFurnId);
+                noneBtn.setAttribute('aria-pressed', !curIds.length);
                 noneBtn.innerHTML = `<div class="sw" style="background:#1E293B; display:flex; align-items:center; justify-content:center; font-size:24px;">🚫</div><b>Bo'sh (mebelsiz)</b><span>Без мебели</span>`;
                 noneBtn.onclick = () => { R3.furniture[R3.active] = null; r3Paint(); r3RenderOpts(); };
                 box.appendChild(noneBtn);
@@ -1642,9 +1665,11 @@ function r3LoadPhotos() {
                 let available3D = [];
                 huvaydoCatalog.forEach(cat => {
                     cat.items.forEach(it => {
-                        const okForRoom = it.isBed
-                            ? (type === 'bedroom' || type === 'child')
-                            : (cat.type === type || type === 'living_room' || type === 'kitchen');
+                        const okForRoom = it.rooms
+                            ? it.rooms.includes(type)
+                            : it.isBed
+                                ? (type === 'bedroom' || type === 'child')
+                                : (cat.type === type || type === 'living_room' || type === 'kitchen');
                         if (it.glb && okForRoom) {
                             available3D.push(it);
                         }
@@ -1654,10 +1679,10 @@ function r3LoadPhotos() {
                 available3D.forEach(item => {
                     const b = document.createElement('button');
                     b.type = 'button'; b.className = 'r3-opt';
-                    b.setAttribute('aria-pressed', curFurnId === item.id);
+                    b.setAttribute('aria-pressed', curIds.includes(item.id));
                     const thumb = item.coverImg || (item.images && item.images[0]) || '';
                     b.innerHTML = `<div class="sw" style="background-image:url('${thumb}')"></div><b>${item.name}</b><span>3D модель</span>`;
-                    b.onclick = () => { R3.furniture[R3.active] = item.id; r3Paint(); r3RenderOpts(); };
+                    b.onclick = () => { r3SelectFurniture(R3.active, item); r3Paint(); r3RenderOpts(); };
                     box.appendChild(b);
                 });
 
@@ -1826,22 +1851,10 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             }); 
             const furnEl = document.getElementById('r3-furniture');
             if (furnEl) {
-                const furnId = R3.furniture[R3.active];
-                let furnItem = null;
-                if (furnId) {
-                    huvaydoCatalog.forEach(cat => {
-                        cat.items.forEach(it => { if (it.id === furnId) furnItem = it; });
-                    });
-                }
-                if (furnItem && furnItem.glb) {
-                    furnEl.style.backgroundImage = 'none';
-                    furnEl.style.display = 'none';
-                    setRoom3DModel(furnItem);
-                } else {
-                    setRoom3DModel(null);
-                    furnEl.style.backgroundImage = 'none';
-                    furnEl.style.display = 'none';
-                }
+                furnEl.style.backgroundImage = 'none';
+                furnEl.style.display = 'none';
+                const furnItems = r3FurnIds(R3.active).map(r3FindFurnItem).filter(it => it && it.glb);
+                setRoom3DModels(furnItems);
             }
         }
  
@@ -2081,6 +2094,32 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 desc: "Klassik Naqshli MDF karovat. Hajmi: 200 × 220 см. / Классическая кровать из МДФ. Размер: 200 × 220 см.",
                 elements: [
                     { name: "Krovat / Кровать", size: "200 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 200 }, area: 4.4 }
+                ]
+            }
+        ]
+    },
+    {
+        category: "🪞 Tryumo / Трюмо",
+        type: "bedroom",
+        items: [
+            {
+                id: "dresser_2_set.glb",
+                name: "Tryumo / Трюмо",
+                material: "Bo'yalgan MDF/Крашенный МДФ",
+                coverImg: "./images/dresser-with-stool-khuvaydo-2.jpg",
+                images: ["./images/dresser-with-stool-khuvaydo-2.jpg"],
+                glb: "./glb_models/dresser_2_set.glb",
+                // === настройки 3D-размещения ===
+                multi: true,                       // ставится ВМЕСТЕ с кроватью (не заменяет её)
+                rooms: ["bedroom", "child"],       // показывать в спальне / детской
+                realSize: { w: 1.4 },              // ширина 140 см (глубина 45 см — пропорционально модели)
+                keepUpright: true,
+                keepOrientation: true,
+                place: { wall: "left" },           // у левой стены лицом в комнату ("right" — у правой)
+                // flipFront: true,                // если трюмо смотрит в стену — раскомментируйте
+                desc: "Tryumo va pufik. Hajmi: 140 × 45 см. / Трюмо с пуфом. Размер: 140 × 45 см.",
+                elements: [
+                    { name: "Tryumo / Трюмо", size: "140 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 140 }, area: 0.63 }
                 ]
             }
         ]
@@ -3597,8 +3636,12 @@ document.addEventListener('keydown', e => {
 <!-- ==================== THREE.JS 3D FURNITURE LOADER (SYNCED WITH CSS 3D ROOM) ==================== -->
 <script>
 let threeScene = null, threeCamera = null, threeRenderer = null, roomPivot = null;
-let activeModel3D = null, currentLoadedGlb = null, currentItemMeta = null;
-let furnShadow = null;   // мягкая контактная тень под мебелью
+// Мебель в комнате: несколько GLB одновременно (кровать + трюмо и т.д.)
+const furnModels = {};      // itemId -> { holder, loading }
+const furnErrors = {};      // itemId -> текст ошибки загрузки
+const furnShadows = {};     // itemId -> меш мягкой тени
+let furnShadowTex = null;
+let r3WantedItems = [];     // что сейчас должно стоять в комнате
 
 const gltfLoader = (typeof THREE !== 'undefined' && THREE.GLTFLoader) ? new THREE.GLTFLoader() : null;
 if (gltfLoader && THREE.DRACOLoader) {
@@ -3679,10 +3722,11 @@ function initThreeOverlay() {
  * Необязательные флаги в каталоге (item): standUp, keepUpright, isLowFurniture,
  * keepOrientation, flipFront, coversWall, widthM.
  */
-function placeThreeFurnitureModel(holder) {
-    if (!holder || !holder.userData.model) return;
+function placeThreeFurnitureModel(holder, meta, ctx) {
+    if (!holder || !holder.userData.model) return null;
+    meta = meta || {};
+    ctx = ctx || {};
     const model = holder.userData.model;
-    const meta = currentItemMeta || {};
 
     // Меряем вне roomPivot, чтобы bbox был в координатах комнаты (без его scale/rotation)
     const parent = holder.parent;
@@ -3730,20 +3774,30 @@ function placeThreeFurnitureModel(holder) {
     // 3. Масштаб (на holder → по осям комнаты)
     const itemName = String(meta.name || meta.title || '').toLowerCase();
     const isKitchenByName = ['кух', 'oshxona', 'garnitur', 'kitchen'].some(k => itemName.includes(k));
-    const isWallCover = Boolean(meta.coversWall || isKitchenByName);
+    // у мебели с реальным размером (кровать, трюмо) название ничего не решает
+    const isWallCover = !meta.realSize && Boolean(meta.coversWall || isKitchenByName);
 
     let fitMsg = '';
     if (meta.realSize) {
-        // Реальные габариты (м): ширина по X, длина по Z. Высота — пропорционально.
-        const tw = meta.realSize.w * R3_PPM, td = meta.realSize.d * R3_PPM;
-        const sx = tw / (size.x || 1), sz = td / (size.z || 1);
-        let sy = (sx + sz) / 2;
-        if ((size.y || 1) * sy > H * 0.9) sy = (H * 0.9) / (size.y || 1);
-        holder.scale.set(sx, sy, sz);
-        const gap = 0.10 * R3_PPM;   // 10 см запас
-        if (W < tw + gap || D < td + gap) {
-            fitMsg = `⚠️ Xona kichik: krovat ${meta.realSize.w * 100}×${meta.realSize.d * 100} sm, xona ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} sm. / `
-                   + `Комната мала: кровать ${meta.realSize.w * 100}×${meta.realSize.d * 100} см, комната ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} см.`;
+        const tw = meta.realSize.w * R3_PPM;
+        if (meta.realSize.d) {
+            // Реальные габариты (м): ширина по X, длина по Z. Высота — пропорционально.
+            const td = meta.realSize.d * R3_PPM;
+            const sx = tw / (size.x || 1), sz = td / (size.z || 1);
+            let sy = (sx + sz) / 2;
+            if ((size.y || 1) * sy > H * 0.9) sy = (H * 0.9) / (size.y || 1);
+            holder.scale.set(sx, sy, sz);
+            const gap = 0.10 * R3_PPM;   // 10 см запас
+            if (W < tw + gap || D < td + gap) {
+                const wUz = meta.isBed ? 'krovat' : 'mebel', wRu = meta.isBed ? 'кровать' : 'мебель';
+                fitMsg = `⚠️ Xona kichik: ${wUz} ${meta.realSize.w * 100}×${meta.realSize.d * 100} sm, xona ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} sm. / `
+                       + `Комната мала: ${wRu} ${meta.realSize.w * 100}×${meta.realSize.d * 100} см, комната ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} см.`;
+            }
+        } else {
+            // Задана только ширина: масштаб равномерный (без искажения резьбы и пропорций)
+            let sc = tw / (size.x || 1);
+            if ((size.y || 1) * sc > H * 0.9) sc = (H * 0.9) / (size.y || 1);
+            holder.scale.setScalar(sc);
         }
     } else if (isWallCover) {
         holder.scale.set(
@@ -3758,22 +3812,74 @@ function placeThreeFurnitureModel(holder) {
         holder.scale.setScalar(Math.min(byW, byH, byD));
     }
 
-    // 4. Прижимаем к полу и задней стене, центрируем по X
+    // 3b. Мебель «боком к стене» (трюмо): лицом в комнату
+    const wall = meta.place && meta.place.wall;
+    if (wall) {
+        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), (wall === 'right' ? -1 : 1) * Math.PI / 2);
+    }
+
+    // 4. Прижимаем к полу; по умолчанию — к задней стене по центру
     measure();
     const center = box.getCenter(new THREE.Vector3());
-    holder.position.set(
-        -center.x,                       // центр комнаты по X = 0
-        -H / 2 - box.min.y - (meta.realSize ? 0.01 * R3_PPM : 0),   // пол (у кровати −1 см: гарантированный контакт ножек с полом)
-        -D / 2 + 1 - box.min.z           // задняя стена (+1px против z-fighting)
-    );
+    let px = -center.x;                                   // центр комнаты по X = 0
+    let pz = -D / 2 + 1 - box.min.z;                      // задняя стена (+1px против z-fighting)
+    const py = -H / 2 - box.min.y - (meta.realSize ? 0.01 * R3_PPM : 0);   // пол (у кровати −1 см: контакт ножек)
+
+    if (wall) {
+        const gapW = ((meta.place.gapM != null) ? meta.place.gapM : 0.03) * R3_PPM;
+        px = (wall === 'right') ? (W / 2 - gapW - box.max.x) : (-W / 2 + gapW - box.min.x);
+        const lenZ = size.z, depthX = size.x;
+        const zBack = -D / 2 + gapW;
+        let zStart = zBack;
+        const bed = ctx.bedBox;
+        if (bed) {
+            // свободное место между стеной и боком кровати / за изножьем кровати
+            const freeBeside = (wall === 'right') ? (W / 2 - bed.max.x) : (bed.min.x + W / 2);
+            const zAfter = bed.max.z + 0.10 * R3_PPM;
+            const fitsBeside = freeBeside >= depthX + 0.15 * R3_PPM && zBack + lenZ <= D / 2 - gapW;
+            const fitsAfter = zAfter + lenZ <= D / 2 - gapW;
+            if (fitsBeside) {
+                zStart = zBack;
+            } else {
+                zStart = Math.max(zBack, Math.min(zAfter, D / 2 - gapW - lenZ));
+                if (!fitsAfter) {
+                    fitMsg = '⚠️ Tryumo uchun joy yetarli emas / Для трюмо не хватает места в комнате';
+                }
+            }
+        } else if (zBack + lenZ > D / 2) {
+            fitMsg = '⚠️ Tryumo uchun joy yetarli emas / Для трюмо не хватает места в комнате';
+        }
+        pz = zStart - box.min.z;
+    }
+
+    holder.position.set(px, py, pz);
     holder.updateMatrixWorld(true);
 
     // контактная тень на полу (для мебели «на всю стену» — кухни, прихожие — не нужна)
     measure();
-    r3UpdateContactShadow((isWallCover || meta.contactShadow === false) ? null : box, H);
+    r3UpdateContactShadow(meta.id || itemName || 'furn', (isWallCover || meta.contactShadow === false) ? null : box, H);
 
     if (parent) parent.add(holder);
-    r3FurnitureNote(fitMsg);
+    return { box: box.clone(), msg: fitMsg };
+}
+
+/** Расставляет все выбранные предметы: сначала кровать, затем трюмо относительно неё. */
+function r3LayoutFurniture() {
+    const msgs = [];
+    const ctx = {};
+    const ordered = r3WantedItems.slice().sort((a, b) => (b.isBed ? 1 : 0) - (a.isBed ? 1 : 0));
+    ordered.forEach(item => {
+        const rec = furnModels[item.id];
+        if (rec && rec.holder) {
+            const res = placeThreeFurnitureModel(rec.holder, item, ctx);
+            if (res) {
+                if (item.isBed) ctx.bedBox = res.box;
+                if (res.msg) msgs.push(res.msg);
+            }
+        }
+        if (furnErrors[item.id]) msgs.push(furnErrors[item.id]);
+    });
+    r3FurnitureNote(msgs.join('  •  '));
 }
 
 // Небольшая подсказка поверх 3D-сцены (предупреждение о размере / ошибка загрузки)
@@ -3799,10 +3905,11 @@ function r3FurnitureNote(msg) {
  * т.к. WebGL-слой рисуется поверх CSS-комнаты и не может отбросить тень на CSS-пол).
  * box — габариты мебели в координатах комнаты; null — спрятать тень.
  */
-function r3UpdateContactShadow(box, H) {
+function r3UpdateContactShadow(key, box, H) {
     if (!roomPivot) return;
-    if (!box) { if (furnShadow) furnShadow.visible = false; return; }
-    if (!furnShadow) {
+    let mesh = furnShadows[key];
+    if (!box) { if (mesh) mesh.visible = false; return; }
+    if (!furnShadowTex) {
         const c = document.createElement('canvas');
         c.width = c.height = 256;
         const g = c.getContext('2d');
@@ -3822,19 +3929,23 @@ function r3UpdateContactShadow(box, H) {
             g.closePath();
             g.fill();
         }
+        furnShadowTex = new THREE.CanvasTexture(c);
+    }
+    if (!mesh) {
         const mat = new THREE.MeshBasicMaterial({
-            map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.95
+            map: furnShadowTex, transparent: true, depthWrite: false, opacity: 0.95
         });
-        furnShadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-        furnShadow.rotation.x = -Math.PI / 2;
-        furnShadow.renderOrder = -1;
-        roomPivot.add(furnShadow);
+        mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.renderOrder = -1;
+        roomPivot.add(mesh);
+        furnShadows[key] = mesh;
     }
     const size = box.getSize(new THREE.Vector3());
     const ctr = box.getCenter(new THREE.Vector3());
-    furnShadow.scale.set(size.x * 1.25, size.z * 1.25, 1);
-    furnShadow.position.set(ctr.x, -H / 2 + 0.4, ctr.z);
-    furnShadow.visible = true;
+    mesh.scale.set(size.x * 1.25, size.z * 1.25, 1);
+    mesh.position.set(ctr.x, -H / 2 + 0.4, ctr.z);
+    mesh.visible = true;
 }
 
 function syncThreeWithCssRoom() {
@@ -3881,74 +3992,76 @@ function syncThreeWithCssRoom() {
     );
 }
 
-function setRoom3DModel(item) {
-    currentItemMeta = item || null;
+function setRoom3DModels(items) {
+    items = (items || []).filter(it => it && it.glb);
+    r3WantedItems = items;
+    const wantedIds = new Set(items.map(it => it.id));
 
-    if (!item || !item.glb) {
-        if (activeModel3D && roomPivot) {
-            roomPivot.remove(activeModel3D);
+    // убрать из сцены то, чего больше нет в комнате
+    Object.keys(furnModels).forEach(id => {
+        if (!wantedIds.has(id)) {
+            const rec = furnModels[id];
+            if (rec.holder && roomPivot) roomPivot.remove(rec.holder);
+            r3UpdateContactShadow(id, null);
         }
-        activeModel3D = null;
-        currentLoadedGlb = null;
-        r3FurnitureNote('');
-        r3UpdateContactShadow(null);
-        return;
-    }
+    });
+    Object.keys(furnErrors).forEach(id => { if (!wantedIds.has(id)) delete furnErrors[id]; });
+
+    if (!items.length) { r3FurnitureNote(''); return; }
 
     initThreeOverlay();
     if (!gltfLoader || !roomPivot) return;
 
-    // Модель уже загружена: показываем и переставляем (размеры комнаты могли измениться)
-    if (currentLoadedGlb === item.glb && activeModel3D) {
-        if (!roomPivot.children.includes(activeModel3D)) {
-            roomPivot.add(activeModel3D);
+    items.forEach(item => {
+        let rec = furnModels[item.id];
+        if (rec && rec.holder) {                       // уже загружена: показать
+            if (!roomPivot.children.includes(rec.holder)) roomPivot.add(rec.holder);
+            rec.holder.visible = true;
+            return;
         }
-        activeModel3D.visible = true;
-        placeThreeFurnitureModel(activeModel3D);
-        return;
-    }
+        if (rec && rec.loading) return;                // ещё грузится
+        rec = furnModels[item.id] = { holder: null, loading: true };
+        delete furnErrors[item.id];
 
-    currentLoadedGlb = item.glb;
-
-    gltfLoader.load(
-        item.glb,
-        function (gltf) {
-            if (currentLoadedGlb !== item.glb) return;
-
-            if (activeModel3D) {
-                roomPivot.remove(activeModel3D);
+        gltfLoader.load(
+            item.glb,
+            function (gltf) {
+                const model = gltf.scene;
+                model.traverse(function (child) {
+                    if (child.isMesh && child.material) {
+                        const mats = Array.isArray(child.material) ? child.material : [child.material];
+                        mats.forEach(m => {
+                            if (m.map) m.map.encoding = THREE.sRGBEncoding;
+                            m.side = THREE.DoubleSide;
+                            m.needsUpdate = true;
+                        });
+                    }
+                });
+                // holder: только scale/position; model: только поворот
+                const holder = new THREE.Group();
+                holder.add(model);
+                holder.userData.model = model;
+                rec.holder = holder;
+                rec.loading = false;
+                if (r3WantedItems.some(it => it.id === item.id)) roomPivot.add(holder);
+                r3LayoutFurniture();
+            },
+            undefined,
+            function (err) {
+                console.error('Ошибка загрузки GLB модели мебели:', item.glb, err);
+                delete furnModels[item.id];
+                r3UpdateContactShadow(item.id, null);
+                furnErrors[item.id] = '⚠️ 3D fayl topilmadi / 3D-файл не найден: ' + item.glb;
+                r3LayoutFurniture();
             }
+        );
+    });
 
-            const model = gltf.scene;
-            model.traverse(function (child) {
-                if (child.isMesh && child.material) {
-                    const mats = Array.isArray(child.material) ? child.material : [child.material];
-                    mats.forEach(m => {
-                        if (m.map) m.map.encoding = THREE.sRGBEncoding;
-                        m.side = THREE.DoubleSide;
-                        m.needsUpdate = true;
-                    });
-                }
-            });
-
-            // holder: только scale/position; model: только поворот
-            const holder = new THREE.Group();
-            holder.add(model);
-            holder.userData.model = model;
-
-            activeModel3D = holder;
-            roomPivot.add(holder);
-            placeThreeFurnitureModel(holder);   // <-- раньше функция нигде не вызывалась
-        },
-        undefined,
-        function (err) {
-            console.error('Ошибка загрузки GLB модели мебели:', item.glb, err);
-            currentLoadedGlb = null;
-            r3UpdateContactShadow(null);
-            r3FurnitureNote('⚠️ 3D fayl topilmadi / 3D-файл не найден: ' + item.glb);
-        }
-    );
+    r3LayoutFurniture();
 }
+
+// совместимость со старым вызовом (один предмет)
+function setRoom3DModel(item) { setRoom3DModels(item ? [item] : []); }
 
 </script>
 </body>
