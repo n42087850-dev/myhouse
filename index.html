@@ -1642,7 +1642,10 @@ function r3LoadPhotos() {
                 let available3D = [];
                 huvaydoCatalog.forEach(cat => {
                     cat.items.forEach(it => {
-                        if (it.glb && (cat.type === type || type === 'living_room' || type === 'kitchen')) {
+                        const okForRoom = it.isBed
+                            ? (type === 'bedroom' || type === 'child')
+                            : (cat.type === type || type === 'living_room' || type === 'kitchen');
+                        if (it.glb && okForRoom) {
                             available3D.push(it);
                         }
                     });
@@ -2053,6 +2056,31 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     { name: "Tryumo / Трюмо", size: "130 × 50 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 130 }, area: 0.65 },
                     { name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)", size: "45 × 40 × 50 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г (har biri / каждая)", ph: { w: 45, h: 40 }, area: 0.45 },
                     { name: "Komod / Комод", size: "110 × 70 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 110, h: 70 }, area: 0.5 }
+                ]
+            }
+        ]
+    },
+    {
+        category: "🛏 Klassik krovatlar / Классические кровати",
+        type: "bedroom",
+        items: [
+            {
+                id: "bed_full_set_2.glb",
+                name: "Klassik krovat 200×220 / Классическая кровать 200×220",
+                material: "Bo'yalgan MDF/Крашенный МДФ",
+                coverImg: "./images/bed-with-2-nightstands-khuvaydo-2.jpg",
+                images: "./images/bed-with-2-nightstands-khuvaydo-2.jpg",
+                glb: "./glb_models/bed_full_set_2.glb",
+                // === настройки 3D-размещения ===
+                isBed: true,                      // показывать только в спальне / детской
+                realSize: { w: 2.0, d: 2.2 },     // реальный размер в метрах: ширина 200 см × длина 220 см
+                keepUpright: true,                // не «поднимать» модель
+                keepOrientation: true,            // не крутить автоматически
+                // flipFront: true,               // если изголовье смотрит в комнату — раскомментируйте
+                // rotateY: 90,                   // если кровать лежит боком — поворот в градусах (90 / -90 / 180)
+                desc: "Klassik Naqshli MDF karovat. Hajmi: 200 × 220 см. / Классическая кровать из МДФ. Размер: 200 × 220 см.",
+                elements: [
+                    { name: "Krovat / Кровать", size: "200 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 200 }, area: 4.4 }
                 ]
             }
         ]
@@ -3689,6 +3717,10 @@ function placeThreeFurnitureModel(holder) {
         model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
         measure();
     }
+    if (meta.rotateY) {
+        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(meta.rotateY));
+        measure();
+    }
     if (meta.flipFront) {
         model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI);
         measure();
@@ -3699,7 +3731,20 @@ function placeThreeFurnitureModel(holder) {
     const isKitchenByName = ['кух', 'oshxona', 'garnitur', 'kitchen'].some(k => itemName.includes(k));
     const isWallCover = Boolean(meta.coversWall || isKitchenByName);
 
-    if (isWallCover) {
+    let fitMsg = '';
+    if (meta.realSize) {
+        // Реальные габариты (м): ширина по X, длина по Z. Высота — пропорционально.
+        const tw = meta.realSize.w * R3_PPM, td = meta.realSize.d * R3_PPM;
+        const sx = tw / (size.x || 1), sz = td / (size.z || 1);
+        let sy = (sx + sz) / 2;
+        if ((size.y || 1) * sy > H * 0.9) sy = (H * 0.9) / (size.y || 1);
+        holder.scale.set(sx, sy, sz);
+        const gap = 0.10 * R3_PPM;   // 10 см запас
+        if (W < tw + gap || D < td + gap) {
+            fitMsg = `⚠️ Xona kichik: krovat ${meta.realSize.w * 100}×${meta.realSize.d * 100} sm, xona ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} sm. / `
+                   + `Комната мала: кровать ${meta.realSize.w * 100}×${meta.realSize.d * 100} см, комната ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} см.`;
+        }
+    } else if (isWallCover) {
         holder.scale.set(
             W / (size.x || 1),            // на всю ширину стены
             H / (size.y || 1),            // от пола до потолка
@@ -3723,6 +3768,25 @@ function placeThreeFurnitureModel(holder) {
     holder.updateMatrixWorld(true);
 
     if (parent) parent.add(holder);
+    r3FurnitureNote(fitMsg);
+}
+
+// Небольшая подсказка поверх 3D-сцены (предупреждение о размере / ошибка загрузки)
+function r3FurnitureNote(msg) {
+    const stage = document.getElementById('r3-stage');
+    if (!stage) return;
+    let el = document.getElementById('r3-furn-note');
+    if (!msg) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'r3-furn-note';
+        el.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;z-index:20;pointer-events:none;'
+            + 'background:rgba(15,23,42,.88);border:1px solid #EAB308;color:#FDE68A;border-radius:10px;'
+            + 'padding:8px 10px;font-size:12px;line-height:1.35;';
+        stage.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
 }
 
 function syncThreeWithCssRoom() {
@@ -3778,6 +3842,7 @@ function setRoom3DModel(item) {
         }
         activeModel3D = null;
         currentLoadedGlb = null;
+        r3FurnitureNote('');
         return;
     }
 
@@ -3829,6 +3894,8 @@ function setRoom3DModel(item) {
         undefined,
         function (err) {
             console.error('Ошибка загрузки GLB модели мебели:', item.glb, err);
+            currentLoadedGlb = null;
+            r3FurnitureNote('⚠️ 3D fayl topilmadi / 3D-файл не найден: ' + item.glb);
         }
     );
 }
