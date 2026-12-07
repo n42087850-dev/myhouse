@@ -3663,6 +3663,7 @@ document.addEventListener('keydown', e => {
 
 <!-- ==================== THREE.JS 3D FURNITURE LOADER (SYNCED WITH CSS 3D ROOM) ==================== -->
 <script>
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
 let threeScene = null, threeCamera = null, threeRenderer = null, roomPivot = null;
 // Мебель в комнате: несколько GLB одновременно (кровать + трюмо и т.д.)
 const furnModels = {};      // itemId -> { holder, loading }
@@ -3701,13 +3702,13 @@ function initThreeOverlay() {
     threeCamera = new THREE.PerspectiveCamera(38, w / h, 10, 20000);
     threeCamera.position.set(0, 0, 1050);
 
-    threeRenderer = new THREE.WebGLRenderer({
+       threeRenderer = new THREE.WebGLRenderer({
         canvas: canvas,
         alpha: true,
-        antialias: true,
+        antialias: !isMobile,
         preserveDrawingBuffer: true
     });
-    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     threeRenderer.setSize(w, h, false);
     threeRenderer.outputEncoding = THREE.sRGBEncoding;
     threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -3728,8 +3729,12 @@ function initThreeOverlay() {
     roomPivot = new THREE.Group();
     threeScene.add(roomPivot);
 
-    function animateThree() {
+        let lastT = 0;
+    function animateThree(t) {
         requestAnimationFrame(animateThree);
+        if (document.hidden) return;
+        if (isMobile && t - lastT < 33) return;
+        lastT = t;
         syncThreeWithCssRoom();
         if (threeRenderer && threeScene && threeCamera) {
             threeRenderer.render(threeScene, threeCamera);
