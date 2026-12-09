@@ -2078,20 +2078,16 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         type: "bedroom",
         items: [
             {
-                id: "bed_full_set_2.glb",
-                name: "Klassik krovat 200×220 / Классическая кровать 200×220",
-                material: "Bo'yalgan MDF/Крашенный МДФ",
-                coverImg: "./images/bed-with-2-nightstands-khuvaydo-2.jpg",
-                images: ["./images/bed-with-2-nightstands-khuvaydo-2.jpg"],
-                glb: "./glb_models/bed_full_set_2.glb",
-                // === настройки 3D-размещения ===
-                isBed: true,                      // показывать только в спальне / детской
-                realSize: { w: 2.0, d: 2.2 },     // реальный размер в метрах: ширина 200 см × длина 220 см
-                keepUpright: true,                // не «поднимать» модель
-                keepOrientation: true,            // не крутить автоматически
-                // flipFront: true,               // если изголовье смотрит в комнату — раскомментируйте
-                // rotateY: 90,                   // если кровать лежит боком — поворот в градусах (90 / -90 / 180)
-                desc: "Klassik Naqshli MDF karovat. Hajmi: 200 × 220 см. / Классическая кровать из МДФ. Размер: 200 × 220 см.",
+    id: "bed_full_set_2.glb",
+    ...
+    glb: "./glb_models/bed_full_set_2.glb",
+    isBed: true,
+    realSize: { w: 2.0, d: 2.2 },
+    keepUpright: true,
+    keepOrientation: true,
+    rotateY: -90,          // ← изголовье к задней стене, лицом в комнату
+    // flipFront: true,    // не включайте вместе с rotateY, если не нужно
+    desc: "Klassik Naqshli MDF karovat. Hajmi: 200 × 220 см. / Классическая кровать из МДФ. Размер: 200 × 220 см.",
                 elements: [
                     { name: "Krovat / Кровать", size: "200 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 200 }, area: 4.4 }
                 ]
