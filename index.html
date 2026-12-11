@@ -2136,23 +2136,23 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 ]
             },                                             // ← закрывает кровать
             {
-                id: "bed_1_set.glb",
-                name: "Krovat 185×220 / Кровать 185×220",
-                material: "Bo'yalgan MDF/Крашенный МДФ",
-                coverImg: "./images/bed-with-2-nightstands-khuvaydo-1.jpg",
-                images: ["./images/bed-with-2-nightstands-khuvaydo-1.jpg"],
-                glb: "./glb_models/bed_1_set.glb",
-                isBed: true,
-                placeCenter: true,                         // кровать строго в центре спальни
-                realSize: { w: 1.85, d: 2.2 },             // 185 × 220 см
-                keepUpright: true,
-                autoOrient: true,                          // длинная сторона (220) сама ложится вдоль комнаты
-                // rotateY: 180,                           // если изголовье окажется не там: 180 / 90 / -90
-                desc: "Krovat 185 × 220 sm, xonaning markazida. / Кровать 185 × 220 см, по центру комнаты.",
-                elements: [
-                    { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
-                ]
-            }
+    id: "bed_1_set.glb",
+    name: "Krovat 185×220 / Кровать 185×220",
+    material: "Bo'yalgan MDF/Крашенный МДФ",
+    coverImg: "./images/bed-with-2-nightstands-khuvaydo-1.jpg",
+    images: ["./images/bed-with-2-nightstands-khuvaydo-1.jpg"],
+    glb: "./glb_models/bed_1_set.glb",
+    isBed: true,
+    // placeCenter: true,        // раскомментируйте, если нужна кровать в центре комнаты
+    realSize: { w: 1.85, d: 2.2 },   // 185 × 220 см
+    keepUpright: true,
+    autoOrient: true,                // длинная сторона сама ложится вдоль комнаты
+    rotate: 180,
+    desc: "Krovat 185 × 220 sm, orqa devorga taqab. / Кровать 185 × 220 см, вплотную к задней стене.",
+    elements: [
+        { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
+    ]
+}
         ]
     },
     {
