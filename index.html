@@ -2155,7 +2155,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 1.85, d: 2.2 },             // 185 × 220 см
                 keepUpright: true,
                 autoOrient: true,                          // длинная сторона (220) сама ложится вдоль комнаты
-                rotateY: 180,                          
+                // rotateY: 180,                           // если изголовье окажется не там: 180 / 90 / -90
                 desc: "Krovat 185 × 220 sm, orqa devorga taqab. / Кровать 185 × 220 см, вплотную к задней стене.",
                 elements: [
                     { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
@@ -2170,7 +2170,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             {
                 id: "wardrobe.glb",
                 name: "Shkaf / Шкаф",
-                
+                material: "Bo'yalgan MDF/Крашенный МДФ",
                 coverImg: "./images/closet-khuvaydo-1.jpg",          // TODO: поменяйте на фото вашего шкафа
                 images: ["./images/closet-khuvaydo-1.jpg"],
                 glb: "./glb_models/wardrobe.glb",
@@ -2183,10 +2183,10 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 keepUpright: true,
                 keepOrientation: true,
                 place: { wall: "left" },           // задом к левой стене; "right" — к правой; уберите place — к задней стене
-                flipFront: true,                  // если шкаф стоит дверцами в стену — поставьте true
-                desc: "Shkaf/Шкаф.",
+                flipFront: false,                  // если шкаф стоит дверцами в стену — поставьте true
+                desc: "Alohida shkaf, orqa devorga taqab. / Отдельный шкаф, задней стенкой к стене.",
                 elements: [
-                    { name: "Shkaf / Шкаф", size: "190 × 270 см", note: "Eni × Balandlik / Ш × В", ph: { w: 190, h: 150 }, area: 1.14 },
+                    { name: "Shkaf / Шкаф", size: "190 × 270 см", note: "Eni × Balandlik / Ш × В", ph: { w: 190, h: 270 }, area: 1.14 }
                 ]
             }
         ]
