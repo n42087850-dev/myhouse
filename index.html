@@ -2176,13 +2176,14 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 // === отдельный предмет: не входит ни в одну гарнитуру ===
                 multi: true,
                 standalone: true,                  // ставится с любой гарнитурой и не заменяет её
-                toCeiling: true,                   // высота шкафа = высота потолка комнаты
+                               // высота шкафа = высота потолка комнаты  
                 rooms: ["bedroom", "child", "living_room", "hallway"],
                 realSize: { w: 1.9 },
-                flipFront: true,
+                rotateY: -90,
                 keepUpright: true,
                 keepOrientation: true,
-                place: { wall: "left" },           // задом к левой стене; "right" — к правой; уберите place — к задней стене
+                place: { wall: "left" },
+                toCeiling: true,          
                 desc: "Shkaf. / Шкаф.",
                 elements: [
                     { name: "Shkaf / Шкаф", size: "190 × 270 см", note: "Eni × Balandlik / Ш × В", ph: { w: 190, h: 270 }, area: 1.14 }
