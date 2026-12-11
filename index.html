@@ -688,6 +688,12 @@
                     <button class="r3-tab" type="button" data-s="furniture" aria-selected="false">Mebel<small>Мебель</small></button>
                 </div>
                 <div class="r3-opts" id="r3-opts"></div>
+                <div id="r3-lamp-block" style="display:none; margin-top:14px;">
+                    <div style="font-size:13px; font-weight:700; color:var(--text-main); margin:0 2px 8px;">
+                        💡 Lyustra / Люстра <small style="font-weight:400; color:var(--text-muted, #94A3B8);">— shiftning markazida / по центру потолка</small>
+                    </div>
+                    <div class="r3-opts" id="r3-lamp-opts"></div>
+                </div>
             </div>
  
             <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px;">
@@ -1041,7 +1047,7 @@ function rapportCrop(src, w, h, o) {
         const R3_SHADE = { back: 0.10, left: 0.30, right: 0.20, floor: 0.14, ceil: 0 };
         const R3_FACES = { floor: ['r3-floor'], wall: ['r3-back', 'r3-left', 'r3-right'], ceil: ['r3-ceil'] };
  
-        const R3 = { active: null, mat: {}, furniture: {}, tab: 'floor', yaw: -22, pitch: -2, zoom: 1, panX: 0, panY: 0, fit: 1, kk: 1, drag: null };
+        const R3 = { active: null, mat: {}, furniture: {}, lamp: {}, tab: 'floor', yaw: -22, pitch: -2, zoom: 1, panX: 0, panY: 0, fit: 1, kk: 1, drag: null };
         Object.keys(R3_OPTS).forEach(sf => R3_OPTS[sf].forEach((o, i) => { if (o.proc) o.img = r3tex(o.proc, 7 + i * 13); }));
  
        
@@ -1579,6 +1585,7 @@ function r3LoadPhotos() {
         function r3Unregister(id) {
             delete R3.mat[id];
             delete R3.furniture[id];
+            delete R3.lamp[id];
             if (String(R3.active) === String(id)) {
                 const first = document.querySelector('#rooms-container .room-card');
                 R3.active = null;
@@ -1647,7 +1654,39 @@ function r3LoadPhotos() {
             R3.furniture[roomId] = ids.length ? ids : null;
         }
 
+        // --- люстра: отдельный блок под каталогом мебели (только на вкладке «Мебель») ---
+        function r3FindLamp(id) { return huvaydoLamps.find(l => l.id === id) || null; }
+        function r3LampItem(roomId) { return r3FindLamp(R3.lamp[roomId]); }
+        function r3RenderLamp() {
+            const block = document.getElementById('r3-lamp-block'), box = document.getElementById('r3-lamp-opts');
+            if (!block || !box) return;
+            if (R3.tab !== 'furniture' || R3.active === null) { block.style.display = 'none'; return; }
+            block.style.display = 'block';
+            box.innerHTML = '';
+            const cur = R3.lamp[R3.active] || null;
+
+            const none = document.createElement('button');
+            none.type = 'button'; none.className = 'r3-opt';
+            none.setAttribute('aria-pressed', !cur);
+            none.innerHTML = `<div class="sw" style="background:#1E293B; display:flex; align-items:center; justify-content:center; font-size:24px;">🚫</div><b>Lyustrasiz</b><span>Без люстры</span>`;
+            none.onclick = () => { R3.lamp[R3.active] = null; r3Paint(); r3RenderLamp(); };
+            box.appendChild(none);
+
+            huvaydoLamps.forEach(l => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'r3-opt';
+                b.setAttribute('aria-pressed', cur === l.id);
+                const thumb = l.coverImg
+                    ? `<div class="sw" style="background-image:url('${l.coverImg}')"></div>`
+                    : `<div class="sw" style="background:rgba(234,179,8,0.12); display:flex; align-items:center; justify-content:center; font-size:26px;">💡</div>`;
+                b.innerHTML = `${thumb}<b>${l.name}</b><span>3D модель</span>`;
+                b.onclick = () => { R3.lamp[R3.active] = (cur === l.id) ? null : l.id; r3Paint(); r3RenderLamp(); };
+                box.appendChild(b);
+            });
+        }
+
         function r3RenderOpts() {
+            r3RenderLamp();
             const box = document.getElementById('r3-opts'); if (!box || R3.active === null) return;
             const sf = R3.tab, type = r3Type(R3.active);
             box.innerHTML = '';
@@ -1854,6 +1893,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 furnEl.style.backgroundImage = 'none';
                 furnEl.style.display = 'none';
                 const furnItems = r3FurnIds(R3.active).map(r3FindFurnItem).filter(it => it && it.glb);
+                const lampItem = r3LampItem(R3.active);
+                if (lampItem) furnItems.push(lampItem);
                 setRoom3DModels(furnItems);
             }
         }
@@ -2093,7 +2134,25 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Krovat / Кровать", size: "200 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 200 }, area: 4.4 }
                 ]
-            }                                              // ← закрывает кровать
+            },                                             // ← закрывает кровать
+            {
+                id: "bed_1_set.glb",
+                name: "Krovat 185×220 / Кровать 185×220",
+                material: "Bo'yalgan MDF/Крашенный МДФ",
+                coverImg: "./images/bed-with-2-nightstands-khuvaydo-1.jpg",
+                images: ["./images/bed-with-2-nightstands-khuvaydo-1.jpg"],
+                glb: "./glb_models/bed_1_set.glb",
+                isBed: true,
+                placeCenter: true,                         // кровать строго в центре спальни
+                realSize: { w: 1.85, d: 2.2 },             // 185 × 220 см
+                keepUpright: true,
+                autoOrient: true,                          // длинная сторона (220) сама ложится вдоль комнаты
+                // rotateY: 180,                           // если изголовье окажется не там: 180 / 90 / -90
+                desc: "Krovat 185 × 220 sm, xonaning markazida. / Кровать 185 × 220 см, по центру комнаты.",
+                elements: [
+                    { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
+                ]
+            }
         ]
     },
     {
@@ -2118,6 +2177,25 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 desc: "Tryumo va pufik. Hajmi: 140 × 45 см. / Трюмо с пуфом. Размер: 140 × 45 см.",
                 elements: [
                     { name: "Tryumo / Трюмо", size: "140 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 140 }, area: 0.63 }
+                ]
+            },
+            {
+                id: "dresser_8_set.glb",
+                name: "Tryumo #8 / Трюмо #8",
+                material: "LDSP (Laminatlangan DSP / ЛДСП)",
+                coverImg: "./images/dresser-with-stool-khuvaydo-8.jpg",
+                images: ["./images/dresser-with-stool-khuvaydo-8.jpg"],
+                glb: "./glb_models/dresser_8_set.glb",
+                multi: true,                       // ставится вместе с кроватью
+                rooms: ["bedroom", "child"],
+                realSize: { w: 1.3 },              // 130 см (как в Full Set #8); глубина 50 см — пропорционально модели
+                keepUpright: true,
+                keepOrientation: false,
+                place: { wall: "left" },           // у левой стены (чтобы не совпадать с трюмо #2 справа)
+                flipFront: false,
+                desc: "Tryumo #8. Hajmi: 130 × 50 sm. / Трюмо #8. Размер: 130 × 50 см.",
+                elements: [
+                    { name: "Tryumo / Трюмо", size: "130 × 50 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 130 }, area: 0.65 }
                 ]
             }
         ]
@@ -2215,6 +2293,21 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     }
 ];
  
+        // Люстры: отдельный каталог (не смешивается с мебелью), крепятся в центр потолка
+        const huvaydoLamps = [
+            {
+                id: "modern_lamp.glb",
+                name: "Zamonaviy lyustra / Современная люстра",
+                glb: "./glb_models/modern_lamp.glb",
+                isLamp: true,
+                ceilingMount: true,                // подвес строго по центру потолка
+                realSize: { w: 0.7 },              // диаметр ~70 см; пропорции модели сохраняются
+                keepUpright: true,
+                keepOrientation: true,
+                contactShadow: false
+            }
+        ];
+
         let currentSlideIndex = 0;
         let currentItemImages = [];
  
@@ -3793,6 +3886,14 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
         measure();
     }
+    if (meta.autoOrient && meta.realSize && meta.realSize.d) {
+        // длинная сторона модели должна идти по той же оси, что и длинная сторона реальных габаритов
+        const wantLongZ = meta.realSize.d >= meta.realSize.w;
+        if ((size.z >= size.x) !== wantLongZ) {
+            model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+            measure();
+        }
+    }
     if (meta.rotateY) {
         model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(meta.rotateY));
         measure();
@@ -3827,7 +3928,8 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         } else {
             // Задана только ширина: масштаб равномерный (без искажения резьбы и пропорций)
             let sc = tw / (size.x || 1);
-            if ((size.y || 1) * sc > H * 0.9) sc = (H * 0.9) / (size.y || 1);
+            const maxHk = meta.ceilingMount ? 0.35 : 0.9;
+            if ((size.y || 1) * sc > H * maxHk) sc = (H * maxHk) / (size.y || 1);
             holder.scale.setScalar(sc);
         }
     } else if (isWallCover) {
@@ -3855,6 +3957,17 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
     let px = -center.x;                                   // центр комнаты по X = 0
     let pz = -D / 2 + 1 - box.min.z;                      // задняя стена (+1px против z-fighting)
     const py = -H / 2 - box.min.y - (meta.realSize ? 0.01 * R3_PPM : 0);   // пол (у кровати −1 см: контакт ножек)
+
+    // 4-0. Кровать строго в центре комнаты (по X и Z)
+    if (meta.placeCenter) {
+        pz = -center.z;
+    }
+    // 4-0b. Люстра: центр потолка, подвес от потолка вниз
+    let pyLamp = null;
+    if (meta.ceilingMount) {
+        pz = -center.z;
+        pyLamp = H / 2 - box.max.y - 1;
+    }
 
     if (wall) {
         const gapW = ((meta.place.gapM != null) ? meta.place.gapM : 0.03) * R3_PPM;
@@ -3890,7 +4003,7 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         const gapW2 = 0.03 * R3_PPM;
         const left = ctx.side !== 'right';
         px = left ? (bed.min.x - g - box.max.x) : (bed.max.x + g - box.min.x);
-        pz = -D / 2 + gapW2 - box.min.z;
+        pz = (bed.centered ? bed.min.z : (-D / 2 + gapW2)) - box.min.z;
         const outerX = left ? (px + box.min.x) : (px + box.max.x);
         if (left ? outerX < -W / 2 : outerX > W / 2) {
             fitMsg = '⚠️ Tumbochkalar uchun joy yetarli emas: xonani kengaytiring / Для тумбочек не хватает ширины комнаты';
@@ -3912,7 +4025,7 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         }
     }
 
-    holder.position.set(px, py, pz);
+    holder.position.set(px, pyLamp !== null ? pyLamp : py, pz);
     holder.updateMatrixWorld(true);
 
     // контактная тень на полу (для мебели «на всю стену» — кухни, прихожие — не нужна)
@@ -3928,14 +4041,14 @@ function r3LayoutFurniture() {
     const msgs = [];
     const ctx = {};
     // порядок: кровать -> тумбочки -> всё остальное (трюмо/шкаф обходят тумбочки)
-    const rank = it => it.isBed ? 0 : (it.besideBed ? 1 : 2);
+    const rank = it => it.isBed ? 0 : (it.besideBed ? 1 : (it.isLamp ? 3 : 2));
     const ordered = r3WantedItems.slice().sort((a, b) => rank(a) - rank(b));
     ordered.forEach(item => {
         const rec = furnModels[item.id];
         if (rec && rec.holder) {
             const res = placeThreeFurnitureModel(rec.holder, item, Object.assign(ctx, { side: 'left', shadowKey: item.id }));
             if (res) {
-                if (item.isBed) ctx.bedBox = res.box;
+                if (item.isBed) { ctx.bedBox = res.box; ctx.bedBox.centered = !!item.placeCenter; }
                 if (item.besideBed) ctx.nightLeft = res.box;
                 if (res.msg) msgs.push(res.msg);
             }
