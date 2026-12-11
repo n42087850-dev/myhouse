@@ -1645,9 +1645,13 @@ function r3LoadPhotos() {
         function r3SelectFurniture(roomId, item) {
             let ids = r3FurnIds(roomId);
             if (r3IsMulti(item)) {
-                // кровать/трюмо: повторный клик убирает предмет, остальные «комплектные» остаются
+                // кровать/трюмо/тумбы: повторный клик убирает предмет.
+                // Остаются только предметы ТОЙ ЖЕ гарнитуры (setId); другая гарнитура и вторая кровать — заменяются.
                 if (ids.includes(item.id)) ids = ids.filter(x => x !== item.id);
-                else ids = ids.filter(x => r3IsMulti(r3FindFurnItem(x))).concat(item.id);
+                else ids = ids.filter(x => {
+                    const o = r3FindFurnItem(x);
+                    return r3IsMulti(o) && (o.setId || '') === (item.setId || '') && !(item.isBed && o.isBed);
+                }).concat(item.id);
             } else {
                 ids = [item.id];   // кухни / прихожие — как раньше, заменяют всё
             }
@@ -2120,6 +2124,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         items: [
             {                                              // ← эта { обязательна
                 id: "bed_full_set_2.glb",
+                setId: "set2",                              // гарнитура #2: кровать + трюмо + тумбочки
                 name: "Klassik krovat 200×220 / Классическая кровать 200×220",
                 material: "Bo'yalgan MDF/Крашенный МДФ",
                 coverImg: "./images/bed-with-2-nightstands-khuvaydo-2.jpg",
@@ -2136,23 +2141,24 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 ]
             },                                             // ← закрывает кровать
             {
-    id: "bed_1_set.glb",
-    name: "Krovat 185×220 / Кровать 185×220",
-    material: "Bo'yalgan MDF/Крашенный МДФ",
-    coverImg: "./images/bed-with-2-nightstands-khuvaydo-1.jpg",
-    images: ["./images/bed-with-2-nightstands-khuvaydo-1.jpg"],
-    glb: "./glb_models/bed_1_set.glb",
-    isBed: true,
-    // placeCenter: true,        // раскомментируйте, если нужна кровать в центре комнаты
-    realSize: { w: 1.85, d: 2.2 },   // 185 × 220 см
-    keepUpright: true,
-    autoOrient: true,                // длинная сторона сама ложится вдоль комнаты
-    rotate: 180,
-    desc: "Krovat 185 × 220 sm, orqa devorga taqab. / Кровать 185 × 220 см, вплотную к задней стене.",
-    elements: [
-        { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
-    ]
-}
+                id: "bed_1_set.glb",
+                setId: "set1",                              // гарнитура #1
+                name: "Krovat 185×220 / Кровать 185×220",
+                material: "Bo'yalgan MDF/Крашенный МДФ",
+                coverImg: "./images/bed-with-2-nightstands-khuvaydo-1.jpg",
+                images: ["./images/bed-with-2-nightstands-khuvaydo-1.jpg"],
+                glb: "./glb_models/bed_1_set.glb",
+                isBed: true,
+                // изголовьем вплотную к задней стене, по центру ширины комнаты (placeCenter: true — если снова понадобится центр комнаты)
+                realSize: { w: 1.85, d: 2.2 },             // 185 × 220 см
+                keepUpright: true,
+                autoOrient: true,                          // длинная сторона (220) сама ложится вдоль комнаты
+                rotateY: 180,                          // если изголовье окажется не там: 180 / 90 / -90
+                desc: "Krovat 185 × 220 sm, orqa devorga taqab. / Кровать 185 × 220 см, вплотную к задней стене.",
+                elements: [
+                    { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
+                ]
+            }
         ]
     },
     {
@@ -2161,6 +2167,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         items: [
             {
                 id: "dresser_2_set.glb",
+                setId: "set2",
                 name: "Tryumo / Трюмо",
                 material: "Bo'yalgan MDF/Крашенный МДФ",
                 coverImg: "./images/dresser-with-stool-khuvaydo-2.jpg",
@@ -2181,6 +2188,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             },
             {
                 id: "dresser_8_set.glb",
+                setId: "set8",                              // гарнитура #8 (поставьте "set1", если хотите вместе с bed_1_set)
                 name: "Tryumo #8 / Трюмо #8",
                 material: "LDSP (Laminatlangan DSP / ЛДСП)",
                 coverImg: "./images/dresser-with-stool-khuvaydo-8.jpg",
@@ -2206,6 +2214,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         items: [
             {
                 id: "nightstand_2_set.glb",
+                setId: "set2",
                 name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
                 material: "Bo'yalgan MDF/Крашенный МДФ",
                 coverImg: "./images/nightstand-khuvaydo-2.jpg",   // TODO: положи фото в /images или поменяй путь
