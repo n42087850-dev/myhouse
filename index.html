@@ -996,7 +996,7 @@ function rapportCrop(src, w, h, o) {
     { id: 'f-kg-24', v: 'tile', uz: "Keramogranit №24", ru: "Керамогранит №24", rooms: R3_KBW, file: 'keramogranit-24.jpg', kind: 'tile_slab', sz: 65 }
 ],
            wall: [
-    { id: 'w-palm-leaves', v: 'wallpaper', uz: "Gulqog'oz-1", ru: "Обои-1", rooms: R3_DRY, file: 'oboi_2.jpg', kind: 'raw_repeat', rollM: 0.23 },
+    { id: 'w-palm-leaves', v: 'wallpaper', uz: "Gulqog'oz-1", ru: "Обои-1", rooms: R3_DRY, file: 'oboi_2_seamless.jpg', kind: 'raw_repeat', rollM: 1.06, patternScale: 3 },
     { id: 'w-geo-arch', v: 'wallpaper', uz: "Gulqog'oz-2", ru: "Обои-2", rooms: R3_DRY, file: 'oboi_3.jpg', kind: 'raw_repeat', rollM: 1.06 },
     { id: 'w-wave-lines', v: 'wallpaper', uz: "Gulqog'oz-3", ru: "Обои-3", rooms: R3_DRY, file: 'oboi_4.jpg', kind: 'raw_repeat', rollM: 1.06 },
     { id: 'w-loft-concrete', v: 'wallpaper', uz: "Gulqog'oz-4", ru: "Обои-4", rooms: R3_DRY, file: 'oboi_5.jpg', kind: 'raw_repeat', rollM: 1.06 },
@@ -1007,7 +1007,7 @@ function rapportCrop(src, w, h, o) {
     { id: 'w-brush-beige', v: 'wallpaper', uz: "Gulqog'oz-9", ru: "Обои-9", rooms: R3_DRY, file: 'oboi_10.jpg', kind: 'roll_crop_blend', sz: 65 },
     { id: 'w-great-paper', v: 'wallpaper', uz: "Gulqog'oz-11", ru: "Обои-11", rooms: R3_DRY, file: 'oboi_11.jpg', kind: 'hybrid', rollM: 1.06, blend: true },
     { id: 'w-good-paper', v: 'wallpaper', uz: "Gulqog'oz-12", ru: "Обои-12", rooms: R3_DRY, file: 'oboi_12.jpg', kind: 'roll_crop_blend', sz: 65 },
-    { id: 'w-awesome-paper', v: 'wallpaper', uz: "Gulqog'oz-01", ru: "Обои-01", rooms: R3_DRY, file: 'oboi_1.jpg', kind: 'blend', sz: 50 },          
+    { id: 'w-awesome-paper', v: 'wallpaper', uz: "Gulqog'oz-1", ru: "Обои-01", rooms: R3_DRY, file: 'oboi_1.jpg', kind: 'blend', sz: 50 },          
     { id: 'w-kg-1', v: 'tile', uz: "Keramogranit №1", ru: "Керамогранит №1", rooms: R3_KBW, file: 'keramogranit-1.jpg', kind: 'tile_slab', sz: 65 },
     { id: 'w-kg-2', v: 'tile', uz: "Keramogranit №2", ru: "Керамогранит №2", rooms: R3_KBW, file: 'keramogranit-2.jpg', kind: 'tile_slab', sz: 65 },
     { id: 'w-kg-3', v: 'tile', uz: "Keramogranit №3", ru: "Керамогранит №3", rooms: R3_KBW, file: 'keramogranit-3.jpg', kind: 'tile_slab', sz: 65 },
@@ -1648,8 +1648,10 @@ function r3LoadPhotos() {
                 // кровать/трюмо/тумбы: повторный клик убирает предмет.
                 // Остаются только предметы ТОЙ ЖЕ гарнитуры (setId); другая гарнитура и вторая кровать — заменяются.
                 if (ids.includes(item.id)) ids = ids.filter(x => x !== item.id);
+                else if (item.standalone) ids = ids.concat(item.id);          // отдельный предмет (шкаф): ничего не убирает
                 else ids = ids.filter(x => {
                     const o = r3FindFurnItem(x);
+                    if (o && o.standalone) return true;                       // отдельные предметы остаются при смене гарнитуры
                     return r3IsMulti(o) && (o.setId || '') === (item.setId || '') && !(item.isBed && o.isBed);
                 }).concat(item.id);
             } else {
@@ -1847,7 +1849,7 @@ function r3LoadPhotos() {
                     
                     // === HYBRID: бесшовные обои (mirror + blend) ===
 if (sf === 'wall' && o.kind === 'hybrid') {
-    const tileW = o.rollM ? Math.round(o.rollM * R3_PPM) : Math.round((o.sz || 50) * 3);
+    const tileW = o.rollM ? Math.round(o.rollM * R3_PPM / (o.patternScale || 1)) : Math.round((o.sz || 50) * 3);
     const tileH = H; // вся высота стены — вертикального шва нет
     let offsetX = 0;
     if (face === 'back') offsetX = -D;
@@ -1872,7 +1874,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     // Реальный физический масштаб рулона (1.06 * R3_PPM) с сохранением пропорций
                     let tileW, tileH;
                     if (o.rollM) {
-                        tileW = Math.round(o.rollM * R3_PPM);
+                        tileW = Math.round(o.rollM * R3_PPM / (o.patternScale || 1));   // patternScale: во сколько раз рисунок мельче ширины рулона
                         tileH = Math.round(tileW * (o._aspect || 1));
                     } else {
                         const mult = (o.kind === 'xy') ? 6 : 3;
@@ -2153,10 +2155,38 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 1.85, d: 2.2 },             // 185 × 220 см
                 keepUpright: true,
                 autoOrient: true,                          // длинная сторона (220) сама ложится вдоль комнаты
-                rotateY: 180,                          // если изголовье окажется не там: 180 / 90 / -90
+                // rotateY: 180,                           // если изголовье окажется не там: 180 / 90 / -90
                 desc: "Krovat 185 × 220 sm, orqa devorga taqab. / Кровать 185 × 220 см, вплотную к задней стене.",
                 elements: [
                     { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
+                ]
+            }
+        ]
+    },
+    {
+        category: "🚪 Shkaf / Шкафы",
+        type: "bedroom",
+        items: [
+            {
+                id: "wardrobe.glb",
+                name: "Shkaf / Шкаф",
+                material: "Bo'yalgan MDF/Крашенный МДФ",
+                coverImg: "./images/closet-khuvaydo-1.jpg",          // TODO: поменяйте на фото вашего шкафа
+                images: ["./images/closet-khuvaydo-1.jpg"],
+                glb: "./glb_models/wardrobe.glb",
+                // === отдельный предмет: не входит ни в одну гарнитуру ===
+                multi: true,
+                standalone: true,                  // ставится с любой гарнитурой и не заменяет её
+                toCeiling: true,                   // высота шкафа = высота потолка комнаты
+                rooms: ["bedroom", "child", "living_room", "hallway"],
+                realSize: { w: 1.9 },              // ширина 190 см (глубина — пропорционально модели, высота — до потолка) — поправьте под свой шкаф
+                keepUpright: true,
+                keepOrientation: true,
+                place: { wall: "left" },           // задом к левой стене; "right" — к правой; уберите place — к задней стене
+                flipFront: true,                  // если шкаф стоит дверцами в стену — поставьте true
+                desc: "Alohida shkaf, orqa devorga taqab. / Отдельный шкаф, задней стенкой к стене.",
+                elements: [
+                    { name: "Shkaf / Шкаф", size: "190 × 270 см", note: "Eni × Balandlik / Ш × В", ph: { w: 190, h: 270 }, area: 1.14 }
                 ]
             }
         ]
@@ -3937,9 +3967,14 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         } else {
             // Задана только ширина: масштаб равномерный (без искажения резьбы и пропорций)
             let sc = tw / (size.x || 1);
-            const maxHk = meta.ceilingMount ? 0.35 : 0.9;
-            if ((size.y || 1) * sc > H * maxHk) sc = (H * maxHk) / (size.y || 1);
-            holder.scale.setScalar(sc);
+            if (meta.toCeiling) {
+                // шкаф «до потолка»: ширина и глубина по realSize.w (пропорционально), высота — ровно до потолка комнаты
+                holder.scale.set(sc, (H - 2) / (size.y || 1), sc);
+            } else {
+                const maxHk = meta.ceilingMount ? 0.35 : 0.9;
+                if ((size.y || 1) * sc > H * maxHk) sc = (H * maxHk) / (size.y || 1);
+                holder.scale.setScalar(sc);
+            }
         }
     } else if (isWallCover) {
         holder.scale.set(
@@ -4034,6 +4069,18 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         }
     }
 
+    // 4c. Несколько предметов у одной стены (шкаф + трюмо): не накладываются друг на друга
+    if (wall && ctx.wallBoxes && ctx.wallBoxes[wall]) {
+        const gz = 0.03 * R3_PPM;
+        ctx.wallBoxes[wall].forEach(pb => {
+            const z0 = box.min.z + pz, z1 = box.max.z + pz;
+            if (z1 > pb.min.z && z0 < pb.max.z) pz = pb.max.z + gz - box.min.z;
+        });
+        if (box.max.z + pz > D / 2) {
+            fitMsg = '⚠️ Devor bo\'ylab joy yetarli emas / Вдоль стены не хватает места для всей мебели';
+        }
+    }
+
     holder.position.set(px, pyLamp !== null ? pyLamp : py, pz);
     holder.updateMatrixWorld(true);
 
@@ -4048,15 +4095,16 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
 /** Расставляет все выбранные предметы: сначала кровать, затем трюмо относительно неё. */
 function r3LayoutFurniture() {
     const msgs = [];
-    const ctx = {};
+    const ctx = { wallBoxes: { left: [], right: [] } };
     // порядок: кровать -> тумбочки -> всё остальное (трюмо/шкаф обходят тумбочки)
-    const rank = it => it.isBed ? 0 : (it.besideBed ? 1 : (it.isLamp ? 3 : 2));
+    const rank = it => it.isBed ? 0 : (it.besideBed ? 1 : (it.isLamp ? 4 : (it.standalone ? 3 : 2)));
     const ordered = r3WantedItems.slice().sort((a, b) => rank(a) - rank(b));
     ordered.forEach(item => {
         const rec = furnModels[item.id];
         if (rec && rec.holder) {
             const res = placeThreeFurnitureModel(rec.holder, item, Object.assign(ctx, { side: 'left', shadowKey: item.id }));
             if (res) {
+                if (item.place && item.place.wall && ctx.wallBoxes[item.place.wall]) ctx.wallBoxes[item.place.wall].push(res.box);
                 if (item.isBed) { ctx.bedBox = res.box; ctx.bedBox.centered = !!item.placeCenter; }
                 if (item.besideBed) ctx.nightLeft = res.box;
                 if (res.msg) msgs.push(res.msg);
