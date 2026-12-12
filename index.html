@@ -2264,8 +2264,31 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "55 × 60 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 55 }, area: 0.25 }
                 ]
-            }
-        ]
+            },
+            {
+    id: "nightstand_1_set.glb",
+    setId: "set1",                     // гарнитура #1, та же что у bed_1_set.glb
+    name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
+    material: "Bo'yalgan MDF/Крашенный МДФ",
+    coverImg: "./images/nightstand-khuvaydo-1.jpg",   // положите ваше фото в /images или поменяйте путь
+    images: ["./images/nightstand-khuvaydo-1.jpg"],
+    glb: "./glb_models/nightstand_1_set.glb",
+    // === настройки 3D-размещения ===
+    multi: true,                       // ставится ВМЕСТЕ с кроватью
+    rooms: ["bedroom", "child"],
+    besideBed: true,                   // по бокам кровати у изголовья
+    copies: 2,                         // одна модель -> две тумбочки (клон)
+    realSize: { w: 0.6 },              // ширина 60 см (глубина 45 — пропорционально модели)
+    keepUpright: true,
+    keepOrientation: true,
+    // flipFront: true,                // если тумбочка стоит спиной в комнату — раскомментируйте
+    // rotateY: 90,                    // если лежит боком — 90 / -90 / 180
+    desc: "Karovat yoniga 2 ta tumba. Hajmi: 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 60 × 45 см (каждая).",
+    elements: [
+        { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 60 }, area: 0.27 }
+    ]
+}
+   ]
     },
     {
         category: "🛋 Yumshoq mebellar / Мягкая мебель",
