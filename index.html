@@ -450,6 +450,25 @@
         .r3-opt b { display: block; font-size: 12.5px; line-height: 1.2; }
         .r3-opt span { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.2; }
         .r3-opt[aria-pressed="true"] { border-color: var(--accent-gold); box-shadow: 0 0 0 1px var(--accent-gold) inset; }
+        /* комплекты мебели с галочками */
+        .r3-set { grid-column: 1 / -1; border: 1.5px solid var(--card-border); background: var(--input-bg); border-radius: 14px; padding: 10px; }
+        .r3-set-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+        .r3-set-title { font-size: 14px; font-weight: 800; color: var(--accent-gold); }
+        .r3-set-all { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--text-main); cursor: pointer; }
+        .r3-set-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+        .r3-set-row { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--card-border); border-radius: 10px; padding: 6px 8px; cursor: pointer; background: rgba(255,255,255,0.02); }
+        .r3-set-row.on { border-color: var(--accent-gold); box-shadow: 0 0 0 1px var(--accent-gold) inset; }
+        .r3-set-row input, .r3-set-all input { width: 20px; height: 20px; accent-color: var(--accent-gold); flex: 0 0 auto; cursor: pointer; }
+        .r3-set-row .th { width: 46px; height: 46px; border-radius: 8px; background-size: cover; background-position: center; flex: 0 0 auto; border: 1px solid rgba(128,128,128,0.25); }
+        .r3-set-row b { display: block; font-size: 12.5px; line-height: 1.2; color: var(--text-main); }
+        .r3-set-row span { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.25; }
+        .r3-other-title { grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: var(--text-main); margin: 4px 2px 0; }
+        .r3-order-btn { width: 100%; margin: 12px 0 2px; border: none; border-radius: 12px; padding: 14px 16px; font-size: 16px; font-weight: 800; cursor: pointer; background: linear-gradient(135deg, #EAB308, #F59E0B); color: #0F172A; }
+        .r3-order-sec { border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: rgba(255,255,255,0.03); }
+        .r3-order-sec h4 { margin: 0 0 6px; font-size: 14px; color: var(--accent-cyan); }
+        .r3-order-set { font-size: 13.5px; font-weight: 800; color: var(--accent-gold); margin: 8px 0 4px; }
+        .r3-order-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed rgba(128,128,128,0.25); color: var(--text-main); }
+        .r3-order-line em { font-style: normal; color: var(--text-muted); white-space: nowrap; }
         .room-card.r3-active { border-color: var(--accent-gold); }
 
         /* ===== МОДАЛЬНОЕ ОКНО КРУПНОГО ПРОСМОТРА ТОВАРА ===== */
@@ -681,6 +700,7 @@
                     <div class="r3-hint">Barmoq bilan aylantiring / Крутите пальцем</div>
                 </div>
                 <div class="r3-zoom"><label for="r3-z">Yaqinlashtirish / Приблизить</label><input id="r3-z" type="range" min="0.6" max="1.8" step="0.05" value="1"></div>
+                <button type="button" class="r3-order-btn" id="r3-order-btn" onclick="openRoomOrder()">🛒 Buyurtma berish / Заказать</button>
                 <div class="r3-tabs" id="r3-tabs">
                     <button class="r3-tab" type="button" data-s="floor" aria-selected="true">Pol<small>Пол</small></button>
                     <button class="r3-tab" type="button" data-s="wall" aria-selected="false">Devorlar<small>Стены</small></button>
@@ -739,6 +759,18 @@
     </div>
  
     <!-- ================= УНИВЕРСАЛЬНОЕ МОДАЛЬНОЕ ОКНО ОФОРМЛЕНИЯ ================= -->
+    <div class="modal" id="roomOrderModal" onclick="if(event.target === this) closeRoomOrder()">
+        <div class="modal-content order-modal-content">
+            <span class="close-modal" onclick="closeRoomOrder()">&times;</span>
+            <h3 style="margin: 0 0 12px; color: var(--accent-gold);">🛒 Buyurtma / Заказ</h3>
+            <div id="roomOrderBody"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" onclick="closeRoomOrder()">Yopish / Закрыть</button>
+                <button class="btn btn-custom" type="button" id="roomOrderSend" onclick="sendRoomOrder()">✈ Davom etish / Продолжить</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal" id="orderModal">
         <div class="modal-content order-modal-content">
             <span class="close-modal" onclick="closeOrderModal()">&times;</span>
@@ -1631,6 +1663,71 @@ function r3LoadPhotos() {
             }
         }
 
+        // --- названия комплектов и размеры предметов ---
+        function r3SetTitle(sid) {
+            const n = String(sid).replace(/\D/g, '');
+            return `${n}-komplekt / Комплект ${n}`;
+        }
+        function r3ItemSize(it) {
+            if (!it || !it.elements || !it.elements.length) return '';
+            return it.elements.map(e => e.size).filter(Boolean).join('; ');
+        }
+
+        // --- кнопка «Заказать»: выбранные комплекты с размерами ---
+        let roomOrderText = '';
+        function r3RoomLabel(id) {
+            const cards = Array.from(document.querySelectorAll('#rooms-container .room-card'));
+            const idx = cards.findIndex(c => c.id === 'room-' + id);
+            return `${roomTypes[r3Type(id)] || ''} (#${idx >= 0 ? idx + 1 : id})`;
+        }
+        function openRoomOrder() {
+            const body = document.getElementById('roomOrderBody');
+            const sendBtn = document.getElementById('roomOrderSend');
+            const roomIds = Array.from(document.querySelectorAll('#rooms-container .room-card')).map(c => c.id.replace('room-', ''));
+            let html = '', text = '', any = false;
+            roomIds.forEach(rid => {
+                const items = r3FurnIds(rid).map(r3FindFurnItem).filter(Boolean);
+                const lamp = r3LampItem(rid);
+                if (!items.length && !lamp) return;
+                any = true;
+                const label = r3RoomLabel(rid);
+                html += `<div class="r3-order-sec"><h4>${label}</h4>`;
+                text += `📍 ${label}\n`;
+                const groups = {}, order = [];
+                items.forEach(it => { const k = it.setId || '_other'; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(it); });
+                order.sort((a, b) => (a === '_other') - (b === '_other') || parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10));
+                order.forEach(k => {
+                    const title = k === '_other' ? 'Boshqa mebel / Другая мебель' : r3SetTitle(k);
+                    html += `<div class="r3-order-set">${title}</div>`;
+                    text += `\n${title}\n`;
+                    groups[k].forEach(it => {
+                        const size = r3ItemSize(it);
+                        html += `<div class="r3-order-line"><span>${it.name}</span><em>${size}</em></div>`;
+                        text += `• ${it.name}${size ? ' — ' + size : ''}\n`;
+                    });
+                });
+                if (lamp) {
+                    html += `<div class="r3-order-set">💡 Lyustra / Люстра</div><div class="r3-order-line"><span>${lamp.name}</span><em></em></div>`;
+                    text += `\n💡 ${lamp.name}\n`;
+                }
+                html += `</div>`;
+                text += `\n`;
+            });
+            if (!any) {
+                html = `<div style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Hali mebel tanlanmagan. «Mebel» yorlig'ida komplektni belgilang.<br>Мебель пока не выбрана. Отметьте комплект во вкладке «Мебель».</div>`;
+            }
+            roomOrderText = text.trim();
+            body.innerHTML = html;
+            sendBtn.style.display = any ? '' : 'none';
+            document.getElementById('roomOrderModal').style.display = 'flex';
+        }
+        function closeRoomOrder() { document.getElementById('roomOrderModal').style.display = 'none'; }
+        function sendRoomOrder() {
+            closeRoomOrder();
+            const txt = (typeof tgEsc === 'function') ? tgEsc(roomOrderText) : roomOrderText;
+            openOrderModal('detailed_order', txt, 'Xona mebeli / Мебель комнаты');
+        }
+
         // --- мебель в комнате: может быть несколько предметов (кровать + трюмо) ---
         function r3FurnIds(roomId) {
             const v = R3.furniture[roomId];
@@ -1721,7 +1818,57 @@ function r3LoadPhotos() {
                     });
                 });
 
+                // --- комплекты: Комплект 1 / 2 / 8 — каждый отдельным блоком с галочками ---
+                const setGroups = {};
+                const loose = [];
                 available3D.forEach(item => {
+                    if (item.setId) (setGroups[item.setId] = setGroups[item.setId] || []).push(item);
+                    else loose.push(item);
+                });
+                const kindRank = it => it.isBed ? 0 : (it.besideBed ? 1 : 2);
+                Object.keys(setGroups).sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10)).forEach(sid => {
+                    const items = setGroups[sid].slice().sort((a, b) => kindRank(a) - kindRank(b));
+                    const allOn = items.every(it => curIds.includes(it.id));
+                    const wrap = document.createElement('div');
+                    wrap.className = 'r3-set';
+                    const head = document.createElement('div');
+                    head.className = 'r3-set-head';
+                    head.innerHTML = `<div class="r3-set-title">${r3SetTitle(sid)}</div>
+                        <label class="r3-set-all"><input type="checkbox" ${allOn ? 'checked' : ''}> Butun komplekt / Весь комплект</label>`;
+                    head.querySelector('input').onchange = () => {
+                        const keep = r3FurnIds(R3.active).filter(x => { const o = r3FindFurnItem(x); return o && o.standalone; });
+                        let ids = r3FurnIds(R3.active).filter(x => { const o = r3FindFurnItem(x); return o && o.setId === sid; });
+                        ids = allOn ? ids.filter(x => !items.some(it => it.id === x)) : items.map(it => it.id);
+                        ids = keep.concat(ids);
+                        R3.furniture[R3.active] = ids.length ? ids : null;
+                        r3Paint(); r3RenderOpts();
+                    };
+                    wrap.appendChild(head);
+                    const rows = document.createElement('div');
+                    rows.className = 'r3-set-rows';
+                    items.forEach(item => {
+                        const on = curIds.includes(item.id);
+                        const row = document.createElement('label');
+                        row.className = 'r3-set-row' + (on ? ' on' : '');
+                        const thumb = item.coverImg || (item.images && item.images[0]) || '';
+                        row.innerHTML = `<input type="checkbox" ${on ? 'checked' : ''}>
+                            <div class="th" style="background-image:url('${thumb}')"></div>
+                            <div><b>${item.name}</b><span>${r3ItemSize(item) || '3D модель'}</span></div>`;
+                        row.querySelector('input').onchange = () => { r3SelectFurniture(R3.active, item); r3Paint(); r3RenderOpts(); };
+                        rows.appendChild(row);
+                    });
+                    wrap.appendChild(rows);
+                    box.appendChild(wrap);
+                });
+
+                // --- остальная мебель (без комплекта): как раньше, карточками ---
+                if (loose.length && Object.keys(setGroups).length) {
+                    const t = document.createElement('div');
+                    t.className = 'r3-other-title';
+                    t.textContent = 'Boshqa mebel / Другая мебель';
+                    box.appendChild(t);
+                }
+                loose.forEach(item => {
                     const b = document.createElement('button');
                     b.type = 'button'; b.className = 'r3-opt';
                     b.setAttribute('aria-pressed', curIds.includes(item.id));
@@ -2176,17 +2323,56 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 // === отдельный предмет: не входит ни в одну гарнитуру ===
                 multi: true,
                 standalone: true,                  // ставится с любой гарнитурой и не заменяет её
-                               // высота шкафа = высота потолка комнаты  
                 rooms: ["bedroom", "child", "living_room", "hallway"],
                 realSize: { w: 1.9 },
                 rotateY: -90,
                 keepUpright: true,
                 keepOrientation: true,
-                place: { wall: "left" },
-                toCeiling: true,          
+                place: { wall: "left", from: "front" },   // у левой стены, ближе к зрителю
+                toCeiling: true,
                 desc: "Shkaf. / Шкаф.",
                 elements: [
                     { name: "Shkaf / Шкаф", size: "190 × 270 см", note: "Eni × Balandlik / Ш × В", ph: { w: 190, h: 270 }, area: 1.14 }
+                ]
+            },
+            {
+                id: "wardrobe_2_set.glb",
+                name: "Shkaf / Шкаф",
+                coverImg: "./images/closet-khuvaydo-2.jpg",
+                images: ["./images/closet-khuvaydo-2.jpg"],
+                glb: "./glb_models/wardrobe_2_set.glb",
+                setId: "set2",                     // шкаф комплекта #2
+                multi: true,
+                rooms: ["bedroom", "child"],
+                realSize: { w: 2.1 },
+                rotateY: -90,
+                keepUpright: true,
+                keepOrientation: true,
+                place: { wall: "left", from: "front" },
+                toCeiling: true,
+                desc: "Shkaf. / Шкаф.",
+                elements: [
+                    { name: "Shkaf / Шкаф", size: "210 × 220 × 65 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 210, h: 220 }, area: 1.37 }
+                ]
+            },
+            {
+                id: "wardrobe_8_set.glb",
+                name: "Shkaf / Шкаф",
+                coverImg: "./images/closet-khuvaydo-8.jpg",
+                images: ["./images/closet-khuvaydo-8.jpg"],
+                glb: "./glb_models/wardrobe_8_set.glb",
+                setId: "set8",                     // шкаф комплекта #8
+                multi: true,
+                rooms: ["bedroom", "child"],
+                realSize: { w: 2.0 },
+                rotateY: -90,
+                keepUpright: true,
+                keepOrientation: true,
+                place: { wall: "left", from: "front" },
+                toCeiling: true,
+                desc: "Shkaf. / Шкаф.",
+                elements: [
+                    { name: "Shkaf / Шкаф", size: "200 × 220 × 60 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 200, h: 220 }, area: 1.2 }
                 ]
             }
         ]
@@ -2258,8 +2444,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 0.55 },             // ширина 55 см (высота 60, глубина 45 — пропорционально модели)
                 keepUpright: true,
                 keepOrientation: true,
-                // flipFront: true,                // если тумбочка стоит спиной в комнату — раскомментируй
-                // rotateY: 90,                    // если лежит боком — 90 / -90 / 180
+                flipFront: true,
+                rotateY: -90,
                 desc: "Karovat yoniga 2 ta tumba. Hajmi: 55 × 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 55 × 60 × 45 см (каждая).",
                 elements: [
                     { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "55 × 60 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 55 }, area: 0.25 }
@@ -4090,6 +4276,11 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
                 pz = z0 - box.min.z;
             }
         }
+    }
+
+    // 4b'. place.from === 'front': предмет у стены ближе к зрителю (передний угол комнаты)
+    if (wall && meta.place && meta.place.from === 'front') {
+        pz = D / 2 - 0.03 * R3_PPM - box.max.z;
     }
 
     // 4c. Несколько предметов у одной стены (шкаф + трюмо): не накладываются друг на друга
