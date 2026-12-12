@@ -2056,7 +2056,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         function r3Dims() {
             const id = R3.active;
             const num = (name, lo, hi, d) => { const e = document.getElementById(`${name}-${id}`); const v = e ? parseFloat(String(e.value).replace(',', '.')) : NaN; return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
-            return { l: num('length', 1.5, 12, 4), w: num('width', 1.5, 12, 3.5), h: num('height', 2, 5, 2.7) };
+            return { l: num('length', 1.5, 12, 4), w: num('width', 1.5, 12, 3.5), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
         }
         function r3Layout() {
             const room = document.getElementById('r3-room'); if (!room || R3.active === null) return;
@@ -2344,12 +2344,11 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 setId: "set2",                     // шкаф комплекта #2
                 multi: true,
                 rooms: ["bedroom", "child"],
-                realSize: { w: 2.1 },
-                rotateY: -90,
+                realSize: { w: 2.1, h: 2.2, d: 0.65 },    // 210 × 220 × 65 см (ширина, высота, глубина)
+                // rotateY не нужен: фасад модели уже смотрит в +Z, ширина по оси X
                 keepUpright: true,
                 keepOrientation: true,
                 place: { wall: "left", from: "front" },
-                toCeiling: true,
                 desc: "Shkaf. / Шкаф.",
                 elements: [
                     { name: "Shkaf / Шкаф", size: "210 × 220 × 65 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 210, h: 220 }, area: 1.37 }
@@ -2364,12 +2363,11 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 setId: "set8",                     // шкаф комплекта #8
                 multi: true,
                 rooms: ["bedroom", "child"],
-                realSize: { w: 2.0 },
-                rotateY: -90,
+                realSize: { w: 2.0, h: 2.2, d: 0.6 },     // 200 × 220 × 60 см (ширина, высота, глубина)
+                // rotateY не нужен: фасад модели уже смотрит в +Z, ширина по оси X
                 keepUpright: true,
                 keepOrientation: true,
                 place: { wall: "left", from: "front" },
-                toCeiling: true,
                 desc: "Shkaf. / Шкаф.",
                 elements: [
                     { name: "Shkaf / Шкаф", size: "200 × 220 × 60 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 200, h: 220 }, area: 1.2 }
@@ -2444,8 +2442,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 0.55 },             // ширина 55 см (высота 60, глубина 45 — пропорционально модели)
                 keepUpright: true,
                 keepOrientation: true,
-                flipFront: true,
-                rotateY: -90,
+                // flipFront: true,                // если тумбочка стоит спиной в комнату — раскомментируй
+                // rotateY: 90,                    // если лежит боком — 90 / -90 / 180
                 desc: "Karovat yoniga 2 ta tumba. Hajmi: 55 × 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 55 × 60 × 45 см (каждая).",
                 elements: [
                     { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "55 × 60 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 55 }, area: 0.25 }
@@ -2467,8 +2465,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     realSize: { w: 0.6 },              // ширина 60 см (глубина 45 — пропорционально модели)
     keepUpright: true,
     keepOrientation: true,
-    flipFront: true,                // если тумбочка стоит спиной в комнату — раскомментируйте
-    rotateY: 180,                    // если лежит боком — 90 / -90 / 180
+    // поворот не нужен: у этой модели фасад уже смотрит в +Z (к зрителю)
     desc: "Karovat yoniga 2 ta tumba. Hajmi: 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 60 × 45 см (каждая).",
     elements: [
         { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 60 }, area: 0.27 }
@@ -4165,10 +4162,16 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
             const td = meta.realSize.d * R3_PPM;
             const sx = tw / (size.x || 1), sz = td / (size.z || 1);
             let sy = (sx + sz) / 2;
-            if ((size.y || 1) * sy > H * 0.9) sy = (H * 0.9) / (size.y || 1);
-            holder.scale.set(sx, sy, sz);
+            if (meta.realSize.h) {
+                sy = (meta.realSize.h * R3_PPM) / (size.y || 1);          // точная высота (м)
+            } else if ((size.y || 1) * sy > H * 0.9) {
+                sy = (H * 0.9) / (size.y || 1);
+            }
+            // предмет ставится боком к боковой стене (поворот на 90° позже): оси ширины и глубины меняются местами
+            const sideWall = !!(meta.place && meta.place.wall);
+            holder.scale.set(sideWall ? sz : sx, sy, sideWall ? sx : sz);
             const gap = 0.10 * R3_PPM;   // 10 см запас
-            if (W < tw + gap || D < td + gap) {
+            if (sideWall ? (W < td + gap || D < tw + gap) : (W < tw + gap || D < td + gap)) {
                 const wUz = meta.isBed ? 'krovat' : 'mebel', wRu = meta.isBed ? 'кровать' : 'мебель';
                 fitMsg = `⚠️ Xona kichik: ${wUz} ${meta.realSize.w * 100}×${meta.realSize.d * 100} sm, xona ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} sm. / `
                        + `Комната мала: ${wRu} ${meta.realSize.w * 100}×${meta.realSize.d * 100} см, комната ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} см.`;
