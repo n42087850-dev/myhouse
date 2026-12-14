@@ -2307,6 +2307,25 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Krovat / Кровать", size: "185 × 220 см", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 }
                 ]
+            },
+            {
+                id: "bed_8_set.glb",
+                setId: "set8",                              // гарнитура #8: вместе с wardrobe_8_set и dresser_8_set
+                name: "Krovat 170×220 / Кровать 170×220",
+                material: "LDSP (Laminatlangan DSP / ЛДСП)",
+                coverImg: "./images/full-set-khuvaydo-8.jpg",
+                images: ["./images/full-set-khuvaydo-8.jpg"],
+                glb: "./glb_models/bed_8_set.glb",
+                isBed: true,
+                // изголовьем вплотную к задней стене, по центру ширины комнаты
+                realSize: { w: 1.7, d: 2.2 },              // 170 × 220 см
+                keepUpright: true,
+                autoOrient: true,                          // длинная сторона (220) сама ложится вдоль комнаты
+                rotateY: 180,                              // если изголовье окажется не у стены — поставьте 0 / 90 / -90
+                desc: "Krovat 170 × 220 sm (matras 155 × 210), orqa devorga taqab. / Кровать 170 × 220 см (матрас 155 × 210), вплотную к задней стене.",
+                elements: [
+                    { name: "Krovat / Кровать", size: "170 × 220 см · matras / матрас 155 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 170 }, area: 3.74 }
+                ]
             }
         ]
     },
