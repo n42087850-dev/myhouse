@@ -2432,7 +2432,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 1.3 },              // 130 см (как в Full Set #8); глубина 50 см — пропорционально модели
                 keepUpright: true,
                 keepOrientation: false,
-                place: { wall: "left" },           // у левой стены (чтобы не совпадать с трюмо #2 справа)
+                place: { wall: "right", from: "front" },   // у правой стены, ближе к зрителю (передний угол)
                 flipFront: false,
                 desc: "Tryumo #8. Hajmi: 130 × 50 sm. / Трюмо #8. Размер: 130 × 50 см.",
                 elements: [
@@ -2511,13 +2511,13 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     ]
 },
             {
-                id: "nightstand_8-set.glb",
+                id: "nightstand_8_set.glb",
                 setId: "set8",                      // гарнитура #8
                 name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
                 material: "LDSP (Laminatlangan DSP / ЛДСП)",
                 coverImg: "./images/nightsand-khuvaydo-8.jpg",
                 images: ["./images/nightsand-khuvaydo-8.jpg", "./images/tall-nightstand-khuvaydo-8.jpg"],
-                glb: "./glb_models/nightstand_8-set.glb",
+                glb: "./glb_models/nightstand_8_set.glb",
                 // === настройки 3D-размещения ===
                 multi: true,                        // ставится ВМЕСТЕ с кроватью
                 rooms: ["bedroom", "child"],
