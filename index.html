@@ -2438,6 +2438,26 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Tryumo / Трюмо", size: "130 × 50 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 130 }, area: 0.65 }
                 ]
+            },
+            {
+                id: "vanity_1_set.glb",              // файл назван _1_, но это трюмо комплекта #7 → переименуете файл: поменяйте id и glb
+                setId: "set7",                       // гарнитура #7
+                name: "Tryumo #7 / Трюмо #7",
+                material: "LMDF (Bo'yalgan MDF / Крашеный МДФ)",
+                coverImg: "./images/dresser-khuvaydo-7.jpg",
+                images: ["./images/dresser-khuvaydo-7.jpg"],
+                glb: "./glb_models/vanity_1_set.glb",
+                multi: true,                         // ставится вместе с кроватью
+                rooms: ["bedroom", "child"],
+                realSize: { w: 1.2 },                // 120 см (как в Full Set #7); глубина 45 см — пропорционально модели
+                keepUpright: true,
+                keepOrientation: false,              // движок сам повернёт и прижмёт к стене
+                place: { wall: "right" },            // у правой стены
+                flipFront: false,                    // если зеркало окажется у стены — поставьте true
+                desc: "Tryumo #7. Hajmi: 120 × 45 sm. / Трюмо #7. Размер: 120 × 45 см.",
+                elements: [
+                    { name: "Tryumo / Трюмо", size: "120 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 120 }, area: 0.54 }
+                ]
             }
         ]
     },
@@ -2489,8 +2509,57 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     elements: [
         { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 60 }, area: 0.27 }
     ]
-}
+},
+            {
+                id: "nightstand_8-set.glb",
+                setId: "set8",                      // гарнитура #8
+                name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
+                material: "LDSP (Laminatlangan DSP / ЛДСП)",
+                coverImg: "./images/nightsand-khuvaydo-8.jpg",
+                images: ["./images/nightsand-khuvaydo-8.jpg", "./images/tall-nightstand-khuvaydo-8.jpg"],
+                glb: "./glb_models/nightstand_8-set.glb",
+                // === настройки 3D-размещения ===
+                multi: true,                        // ставится ВМЕСТЕ с кроватью
+                rooms: ["bedroom", "child"],
+                besideBed: true,                    // по бокам кровати у изголовья
+                copies: 2,                          // одна модель -> две тумбочки (клон)
+                realSize: { w: 0.45, h: 0.4, d: 0.5 },   // 45 × 40 × 50 см (ширина, высота, глубина)
+                keepUpright: true,
+                keepOrientation: true,
+                // rotateY: -90,                    // если фасад смотрит не в комнату — 90 / -90 / 180
+                desc: "Karovat yoniga 2 ta tumba. Hajmi: 45 × 40 × 50 sm (har biri). / 2 прикроватные тумбы. Размер: 45 × 40 × 50 см (каждая).",
+                elements: [
+                    { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "45 × 40 × 50 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 45, h: 40 }, area: 0.45 }
+                ]
+            }
    ]
+    },
+    {
+        category: "🗄 Komod / Комоды",
+        type: "bedroom",
+        items: [
+            {
+                id: "small_wardrobe_8.glb",
+                setId: "set8",                      // гарнитура #8
+                name: "Komod / Комод",
+                material: "LDSP (Laminatlangan DSP / ЛДСП)",
+                coverImg: "./images/full-set-khuvaydo-8.jpg",   // TODO: положите отдельное фото комода в /images и поменяйте путь
+                images: ["./images/full-set-khuvaydo-8.jpg"],
+                glb: "./glb_models/small_wardrobe_8.glb",
+                // === настройки 3D-размещения ===
+                multi: true,                        // ставится вместе с кроватью
+                rooms: ["bedroom", "child"],
+                realSize: { w: 1.1, h: 0.7, d: 0.45 },   // 110 × 70 × 45 см (ширина, высота, глубина)
+                keepUpright: true,
+                keepOrientation: false,             // движок сам повернёт и прижмёт к стене
+                place: { wall: "right" },           // у правой стены (шкаф и трюмо #8 стоят слева)
+                flipFront: false,                   // если фасад смотрит в стену — поставьте true
+                desc: "Komod. Hajmi: 110 × 70 × 45 sm. / Комод. Размер: 110 × 70 × 45 см.",
+                elements: [
+                    { name: "Komod / Комод", size: "110 × 70 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 110, h: 70 }, area: 0.5 }
+                ]
+            }
+        ]
     },
     {
         category: "🛋 Yumshoq mebellar / Мягкая мебель",
