@@ -2378,6 +2378,25 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 ]
             },
             {
+                id: "wardrobe_7_set.glb",
+                name: "Shkaf #7 / Шкаф #7",
+                coverImg: "./images/closet-khuvaydo-7.jpg",
+                images: ["./images/closet-khuvaydo-7.jpg"],
+                glb: "./glb_models/wardrobe_7_set.glb",
+                setId: "set7",                     // шкаф комплекта #7 (вместе с vanity_1_set.glb)
+                multi: true,
+                rooms: ["bedroom", "child"],
+                realSize: { w: 2.4, h: 2.2, d: 0.6 },     // 240 × 220 × 60 см (ширина, высота, глубина)
+                // если шкаф окажется повёрнут боком/спиной — добавьте rotateY: 90 / -90 / 180
+                keepUpright: true,
+                keepOrientation: true,
+                place: { wall: "left", from: "front" },   // там же, где стоит текущий шкаф: левая стена, ближе к зрителю
+                desc: "Shkaf #7. Hajmi: 240 × 220 × 60 sm. / Шкаф #7. Размер: 240 × 220 × 60 см.",
+                elements: [
+                    { name: "Shkaf / Шкаф", size: "240 × 220 × 60 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 240, h: 220 }, area: 1.44 }
+                ]
+            },
+            {
                 id: "wardrobe_8_set.glb",
                 name: "Shkaf / Шкаф",
                 coverImg: "./images/closet-khuvaydo-8.jpg",
