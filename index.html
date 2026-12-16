@@ -2369,6 +2369,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 standalone: true,
                 rooms: ["bedroom", "child", "living_room", "hallway"],
                 realSize: { w: 1.5, d: 1.5, h: 2.4 },     // высота 240 см — главный размер; ширина/глубина берутся из пропорций самой модели (как на фото), w и d нужны только для проверки «влезает ли в комнату»
+                contactShadow: false,                     // никакой тени под шкафом
                 uniformByHeight: true,                    // масштаб строго по высоте, без растягивания: пропорции шкафа остаются как на фото
                 keepUpright: true,
                 keepOrientation: true,
