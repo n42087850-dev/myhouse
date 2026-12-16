@@ -2359,6 +2359,26 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 ]
             },
             {
+                id: "closet.glb",
+                name: "Burchak shkaf / Угловой шкаф",
+                coverImg: "./images/closet-khuvaydo-1.jpg",          // TODO: поменяйте на фото вашего углового шкафа
+                images: ["./images/closet-khuvaydo-1.jpg"],
+                glb: "./glb_models/closet.glb",
+                // === угловой шкаф: стоит строго в заднем правом углу, не входит ни в одну гарнитуру ===
+                multi: true,
+                standalone: true,
+                rooms: ["bedroom", "child", "living_room", "hallway"],
+                realSize: { w: 1.6, d: 1.6, h: 2.4 },     // 160 × 160 × 240 см (ширина по задней стене, глубина по правой стене, высота) — временные «логичные» размеры
+                keepUpright: true,
+                keepOrientation: true,
+                rotateY: 0,                               // если шкаф «смотрит» не в комнату — поставьте 90 / 180 / -90
+                place: { corner: "back-right" },          // задний правый угол (как отмечено на скриншоте); есть ещё back-left / front-right / front-left
+                desc: "Burchak shkaf: 160 × 160 × 240 sm. / Угловой шкаф: 160 × 160 × 240 см.",
+                elements: [
+                    { name: "Burchak shkaf / Угловой шкаф", size: "160 × 160 × 240 см", note: "Eni × Chuqurlik × Balandlik / Ш × Г × В", ph: { w: 160, h: 240 }, area: 2.56 }
+                ]
+            },
+            {
                 id: "wardrobe_2_set.glb",
                 name: "Shkaf / Шкаф",
                 coverImg: "./images/closet-khuvaydo-2.jpg",
@@ -4519,6 +4539,18 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         }
     }
 
+    // 4d. Угловой шкаф: bbox вплотную к двум стенам (place.corner: "back-right" | "back-left" | "front-right" | "front-left")
+    if (meta.place && meta.place.corner) {
+        const cg = ((meta.place.gapM != null) ? meta.place.gapM : 0.02) * R3_PPM;
+        const parts = String(meta.place.corner).split('-');
+        const isFront = parts[0] === 'front', isRight = parts[1] === 'right';
+        px = isRight ? (W / 2 - cg - box.max.x) : (-W / 2 + cg - box.min.x);
+        pz = isFront ? (D / 2 - cg - box.max.z) : (-D / 2 + cg - box.min.z);
+        if (size.x + 2 * cg > W || size.z + 2 * cg > D) {
+            fitMsg = '⚠️ Burchak shkaf uchun joy yetarli emas / Для углового шкафа не хватает места в комнате';
+        }
+    }
+
     holder.position.set(px, pyLamp !== null ? pyLamp : py, pz);
     holder.updateMatrixWorld(true);
 
@@ -4543,6 +4575,7 @@ function r3LayoutFurniture() {
             const res = placeThreeFurnitureModel(rec.holder, item, Object.assign(ctx, { side: 'left', shadowKey: item.id }));
             if (res) {
                 if (item.place && item.place.wall && ctx.wallBoxes[item.place.wall]) ctx.wallBoxes[item.place.wall].push(res.box);
+                if (item.place && item.place.corner) { const cw = String(item.place.corner).split('-')[1]; if (ctx.wallBoxes[cw]) ctx.wallBoxes[cw].push(res.box); }
                 if (item.isBed) { ctx.bedBox = res.box; ctx.bedBox.centered = !!item.placeCenter; }
                 if (item.besideBed) ctx.nightLeft = res.box;
                 if (res.msg) msgs.push(res.msg);
