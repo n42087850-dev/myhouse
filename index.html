@@ -2364,18 +2364,19 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 coverImg: "./images/closet-khuvaydo-1.jpg",          // TODO: поменяйте на фото вашего углового шкафа
                 images: ["./images/closet-khuvaydo-1.jpg"],
                 glb: "./glb_models/closet.glb",
-                // === угловой шкаф: стоит строго в заднем правом углу, не входит ни в одну гарнитуру ===
+                // === угловой шкаф: стоит строго в заднем левом углу, не входит ни в одну гарнитуру ===
                 multi: true,
                 standalone: true,
                 rooms: ["bedroom", "child", "living_room", "hallway"],
-                realSize: { w: 1.6, d: 1.6, h: 2.4 },     // 160 × 160 × 240 см (ширина по задней стене, глубина по правой стене, высота) — временные «логичные» размеры
+                realSize: { w: 1.5, d: 1.5, h: 2.4 },     // высота 240 см — главный размер; ширина/глубина берутся из пропорций самой модели (как на фото), w и d нужны только для проверки «влезает ли в комнату»
+                uniformByHeight: true,                    // масштаб строго по высоте, без растягивания: пропорции шкафа остаются как на фото
                 keepUpright: true,
                 keepOrientation: true,
-                rotateY: 0,                               // если шкаф «смотрит» не в комнату — поставьте 90 / 180 / -90
-                place: { corner: "back-right" },          // задний правый угол (как отмечено на скриншоте); есть ещё back-left / front-right / front-left
-                desc: "Burchak shkaf: 160 × 160 × 240 sm. / Угловой шкаф: 160 × 160 × 240 см.",
+                rotateY: 0,                               // закрытый угол модели — сзади слева; если шкаф «смотрит» не в комнату — поставьте 90 / 180 / -90
+                place: { corner: "back-left" },           // задний левый угол; есть ещё back-right / front-right / front-left
+                desc: "Burchak shkaf, balandligi 240 sm. / Угловой шкаф, высота 240 см.",
                 elements: [
-                    { name: "Burchak shkaf / Угловой шкаф", size: "160 × 160 × 240 см", note: "Eni × Chuqurlik × Balandlik / Ш × Г × В", ph: { w: 160, h: 240 }, area: 2.56 }
+                    { name: "Burchak shkaf / Угловой шкаф", size: "высота / balandlik 240 см", note: "Burchak, 2 qanot / Угловой, 2 крыла", ph: { w: 150, h: 240 }, area: 2.25 }
                 ]
             },
             {
@@ -4411,6 +4412,7 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
             // предмет ставится боком к боковой стене (поворот на 90° позже): оси ширины и глубины меняются местами
             const sideWall = !!(meta.place && meta.place.wall);
             holder.scale.set(sideWall ? sz : sx, sy, sideWall ? sx : sz);
+            if (meta.uniformByHeight && meta.realSize.h) holder.scale.setScalar((meta.realSize.h * R3_PPM) / (size.y || 1));   // без искажения пропорций
             const gap = 0.10 * R3_PPM;   // 10 см запас
             if (sideWall ? (W < td + gap || D < tw + gap) : (W < tw + gap || D < td + gap)) {
                 const wUz = meta.isBed ? 'krovat' : 'mebel', wRu = meta.isBed ? 'кровать' : 'мебель';
