@@ -680,11 +680,15 @@
                         <button type="button" class="drone-btn" data-mode="ceil" onclick="startDroneTour('ceil')" style="background: rgba(15, 23, 42, 0.88); color: #F8FAFC; border: 1px solid #38BDF8; border-radius: 8px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">
                             💡 Потолок / Shift
                         </button>
+                        <button type="button" class="drone-btn" data-mode="furniture" onclick="startDroneTour('furniture')" style="background: rgba(15, 23, 42, 0.88); color: #F8FAFC; border: 1px solid #EAB308; border-radius: 8px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                            🪑 Мебель / Mebel
+                        </button>
                         <button type="button" id="drone-speed-btn" onclick="toggleDroneSpeed()" style="background: rgba(234, 179, 8, 0.2); color: #FACC15; border: 1px solid #EAB308; border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 800; cursor: pointer;" title="Скорость тура">
                             ⏱ 1x (20s)
                         </button>
                     </div>
-                   <div class="r3-scene" id="r3-scene">
+                   <div id="r3-tour-caption" style="position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:9999; display:none; max-width:92%; text-align:center; background:rgba(15,23,42,0.88); color:#F8FAFC; border:1px solid #EAB308; border-radius:10px; padding:7px 12px; font-size:12.5px; font-weight:700; line-height:1.3; pointer-events:none;"></div>
+                    <div class="r3-scene" id="r3-scene">
  <!-- Холст Three.js для 3D-модели дивана -->
     <canvas id="three-canvas" style="position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 10;"></canvas>
     <div class="r3-room" id="r3-room">
@@ -2504,7 +2508,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     realSize: { w: 0.6 },              // ширина 60 см (глубина 45 — пропорционально модели)
     keepUpright: true,
     keepOrientation: true,
-    rotateY: -90,        // фасад смотрел вправо (+X), поворачиваем к зрителю (+Z) 
+    rotateY: 180,        // было -90: с ним фасад смотрел на правую стену; ещё -90° => 180, фасад к зрителю
     desc: "Karovat yoniga 2 ta tumba. Hajmi: 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 60 × 45 см (каждая).",
     elements: [
         { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 60 }, area: 0.27 }
@@ -2526,7 +2530,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 0.45, h: 0.4, d: 0.5 },   // 45 × 40 × 50 см (ширина, высота, глубина)
                 keepUpright: true,
                 keepOrientation: true,
-                // rotateY: -90,                    // если фасад смотрит не в комнату — 90 / -90 / 180
+                rotateY: 180,                    // если фасад смотрит не в комнату — 90 / -90 / 180
                 desc: "Karovat yoniga 2 ta tumba. Hajmi: 45 × 40 × 50 sm (har biri). / 2 прикроватные тумбы. Размер: 45 × 40 × 50 см (каждая).",
                 elements: [
                     { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "45 × 40 × 50 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 45, h: 40 }, area: 0.45 }
@@ -3944,7 +3948,8 @@ const TOUR_LABELS = {
     all: '🛸 Общий / Umumiy',
     floor: '🪵 Пол / Pol',
     wall: '🧱 Стена / Devor',
-    ceil: '💡 Потолок / Shift'
+    ceil: '💡 Потолок / Shift',
+    furniture: '🪑 Мебель / Mebel'
 };
 
 function toggleDroneSpeed() {
@@ -3964,14 +3969,123 @@ function stopDroneTour() {
         activeTourTl = null;
     }
     activeTourMode = null;
+    const cap = document.getElementById('r3-tour-caption');
+    if (cap) cap.style.display = 'none';
     document.querySelectorAll('.drone-btn').forEach(b => {
         const m = b.getAttribute('data-mode');
         if (TOUR_LABELS[m]) b.innerText = TOUR_LABELS[m];
     });
 }
 
+// ---------- ОБЛЁТ МЕБЕЛИ: камера подлетает к каждому предмету и облетает его ----------
+// Габариты предметов берём в системе координат комнаты (камеру на время замера сбрасываем).
+function r3FurnitureStops() {
+    if (typeof roomPivot === 'undefined' || !roomPivot || typeof furnModels === 'undefined') return [];
+    const sv = { p: roomPivot.position.clone(), r: roomPivot.rotation.clone(), s: roomPivot.scale.clone() };
+    roomPivot.position.set(0, 0, 0); roomPivot.rotation.set(0, 0, 0); roomPivot.scale.set(1, 1, 1);
+    roomPivot.updateMatrixWorld(true);
+    // порядок облёта: кровать → тумбочки → остальная мебель → шкаф без комплекта → люстра
+    const rank = it => it.isBed ? 0 : (it.besideBed ? 1 : (it.isLamp ? 4 : (it.standalone ? 3 : 2)));
+    const stops = [];
+    r3WantedItems.slice().sort((a, b) => rank(a) - rank(b)).forEach(item => {
+        const rec = furnModels[item.id];
+        if (!rec) return;
+        [rec.holder, rec.holder2].forEach(h => {
+            if (!h || h.parent !== roomPivot || !h.visible) return;
+            const box = new THREE.Box3().setFromObject(h);
+            if (box.isEmpty()) return;
+            const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+            stops.push({ item, c, dia: Math.max(40, s.length()), lamp: !!item.isLamp });
+        });
+    });
+    roomPivot.position.copy(sv.p); roomPivot.rotation.copy(sv.r); roomPivot.scale.copy(sv.s);
+    roomPivot.updateMatrixWorld(true);
+    return stops;
+}
+
+function startFurnitureTour() {
+    const cap = document.getElementById('r3-tour-caption');
+    const resetView = () => gsap.to(R3, {
+        yaw: -22, pitch: -2, zoom: 1, panX: 0, panY: 0, duration: 1.0, ease: "power2.out",
+        onUpdate: () => { const z = document.getElementById('r3-z'); if (z) z.value = R3.zoom; r3Apply(); }
+    });
+    if (activeTourMode === 'furniture') { stopDroneTour(); resetView(); return; }
+    stopDroneTour();
+
+    const stops = r3FurnitureStops();
+    if (!stops.length) {
+        if (cap) {
+            cap.textContent = 'Mebel tanlanmagan / Мебель не выбрана';
+            cap.style.display = 'block';
+            setTimeout(() => { if (!activeTourMode) cap.style.display = 'none'; }, 2500);
+        }
+        return;
+    }
+
+    activeTourMode = 'furniture';
+    const btn = document.querySelector('.drone-btn[data-mode="furniture"]');
+    if (btn) btn.innerText = "⏹ Стоп";
+
+    const st = document.getElementById('r3-stage');
+    const viewW = st ? st.clientWidth : 392, viewH = st ? st.clientHeight : 400;
+    const kk = R3.kk || 1, P = 1050 * kk;
+    const D = r3Dims().l * R3_PPM;
+    const target = 0.74 * Math.min(viewW, viewH);          // предмет занимает ~3/4 экрана
+
+    // zoom, при котором предмет займёт нужную часть экрана (с учётом перспективы)
+    function zoomFor(stop, pitchDeg) {
+        const v = stop.c.clone().applyEuler(new THREE.Euler(-pitchDeg * Math.PI / 180, 0, 0, 'XYZ'));
+        let z = 1.5;
+        for (let k = 0; k < 6; k++) {
+            const s2 = R3.fit * z;
+            const Zc = 420 * kk - s2 * D / 2 + s2 * v.z;
+            const f = P / Math.max(P * 0.2, P - Zc);
+            z = Math.min(7, Math.max(0.8, target / (stop.dia * f * R3.fit)));
+        }
+        return z;
+    }
+
+    const tourObj = {
+        yaw: Number(R3.yaw) || -22, pitch: Number(R3.pitch) || -2, zoom: Number(R3.zoom) || 1,
+        fx: 0, fy: 0, fz: 0                                 // точка, которую держим в центре кадра
+    };
+    function applyFrame() {
+        const s2 = R3.fit * tourObj.zoom;
+        const v = new THREE.Vector3(tourObj.fx, tourObj.fy, tourObj.fz)
+            .applyEuler(new THREE.Euler(-tourObj.pitch * Math.PI / 180, tourObj.yaw * Math.PI / 180, 0, 'XYZ'));
+        R3.yaw = tourObj.yaw; R3.pitch = tourObj.pitch; R3.zoom = tourObj.zoom;
+        R3.panX = -s2 * v.x;
+        R3.panY = s2 * v.y;
+        const zInput = document.getElementById('r3-z');
+        if (zInput) zInput.value = Math.min(1.8, Math.max(0.6, tourObj.zoom));
+        r3Apply();
+    }
+    function showCaption(stop) {
+        if (!cap) return;
+        const size = (typeof r3ItemSize === 'function') ? r3ItemSize(stop.item) : '';
+        cap.textContent = stop.item.name + (size ? ' — ' + size : '');
+        cap.style.display = 'block';
+    }
+
+    const tl = gsap.timeline({ onComplete: () => { stopDroneTour(); } });
+    activeTourTl = tl;
+    stops.forEach((stop, i) => {
+        const pitch = stop.lamp ? 12 : -10;
+        tl.to(tourObj, {
+            fx: stop.c.x, fy: stop.c.y, fz: stop.c.z,
+            zoom: zoomFor(stop, pitch), pitch: pitch, yaw: -38,
+            duration: i === 0 ? 2.4 : 1.8, ease: "power2.inOut",
+            onStart: () => showCaption(stop), onUpdate: applyFrame
+        });
+        tl.to(tourObj, { yaw: 38, duration: 3.6, ease: "sine.inOut", onUpdate: applyFrame });
+    });
+    tl.to(tourObj, { fx: 0, fy: 0, fz: 0, yaw: -22, pitch: -2, zoom: 1, duration: 2.0, ease: "power2.out", onUpdate: applyFrame });
+    if (droneSpeedMult !== 1) tl.timeScale(2);
+}
+
 function startDroneTour(mode) {
     if (typeof gsap === 'undefined' || typeof R3 === 'undefined') return;
+    if (mode === 'furniture') { startFurnitureTour(); return; }
 
     if (activeTourMode === mode) {
         stopDroneTour();
