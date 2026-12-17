@@ -2373,7 +2373,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 uniformByHeight: true,                    // масштаб строго по высоте, без растягивания: пропорции шкафа остаются как на фото
                 keepUpright: true,
                 keepOrientation: true,
-                rotateY: 0,                               // закрытый угол модели — сзади слева; если шкаф «смотрит» не в комнату — поставьте 90 / 180 / -90
+                rotateY: 0,                               // дополнительный ручной поворот (обычно не нужен: cornerAuto сам разворачивает шкаф)
+                cornerAuto: true,                         // авто-поворот: внутренний (пустой) угол L-формы смотрит в комнату, вершина — в угол
                 place: { corner: "back-left" },           // задний левый угол; есть ещё back-right / front-right / front-left
                 desc: "Burchak shkaf, balandligi 240 sm. / Угловой шкаф, высота 240 см.",
                 elements: [
@@ -4388,6 +4389,47 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
     }
     if (meta.flipFront) {
         model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI);
+        measure();
+    }
+
+    // 2b. Угловой шкаф: автоповорот. Находим «пустой» угол габаритной рамки модели (внутренний угол буквы L —
+    //     там, где нет геометрии) и поворачиваем модель так, чтобы он смотрел в комнату, а заполненная вершина L
+    //     упёрлась в угол между двумя стенами. Не зависит от того, как модель ориентирована в самом .glb.
+    if (meta.place && meta.place.corner && meta.cornerAuto !== false) {
+        const cp = String(meta.place.corner).split('-');
+        const wantSx = (cp[1] === 'right') ? -1 : 1;    // пустой угол — напротив целевого угла
+        const wantSz = (cp[0] === 'front') ? -1 : 1;
+        const emptyCorner = () => {
+            model.updateMatrixWorld(true);
+            const pts = [], v = new THREE.Vector3();
+            model.traverse(ch => {
+                if (!ch.isMesh || !ch.geometry || !ch.geometry.attributes.position) return;
+                const pos = ch.geometry.attributes.position;
+                const step = Math.max(1, Math.floor(pos.count / 6000));
+                for (let i = 0; i < pos.count; i += step) {
+                    v.fromBufferAttribute(pos, i).applyMatrix4(ch.matrixWorld);
+                    pts.push(v.x, v.z);
+                }
+            });
+            const b = new THREE.Box3().setFromObject(model);
+            const cs = [[b.min.x, b.min.z], [b.min.x, b.max.z], [b.max.x, b.min.z], [b.max.x, b.max.z]];
+            const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+            let best = null, bestD = -1;
+            cs.forEach(c => {
+                let d = Infinity;
+                for (let i = 0; i < pts.length; i += 2) {
+                    const dd = Math.hypot(pts[i] - c[0], pts[i + 1] - c[1]);
+                    if (dd < d) d = dd;
+                }
+                if (d > bestD) { bestD = d; best = c; }
+            });
+            return { sx: best[0] > cx ? 1 : -1, sz: best[1] > cz ? 1 : -1 };
+        };
+        for (let k = 0; k < 4; k++) {
+            const ec = emptyCorner();
+            if (ec.sx === wantSx && ec.sz === wantSz) break;
+            model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+        }
         measure();
     }
 
