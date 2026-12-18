@@ -703,7 +703,6 @@
                     <button class="r3-fs" id="r3-fs" type="button">⛶ Katta / Крупно</button>
                     <div class="r3-hint">Barmoq bilan aylantiring / Крутите пальцем</div>
                 </div>
-                <div class="r3-zoom"><label for="r3-z">Yaqinlashtirish / Приблизить</label><input id="r3-z" type="range" min="0.6" max="1.8" step="0.05" value="1"></div>
                 <button type="button" class="r3-order-btn" id="r3-order-btn" onclick="openRoomOrder()">🛒 Buyurtma berish / Заказать</button>
                 <div class="r3-tabs" id="r3-tabs">
                     <button class="r3-tab" type="button" data-s="floor" aria-selected="true">Pol<small>Пол</small></button>
@@ -2109,12 +2108,6 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 document.querySelectorAll('.r3-tab').forEach(x => x.setAttribute('aria-selected', x === t));
                 r3RenderOpts();
             });
-            document.getElementById('r3-z').addEventListener('input', e => {
-                if (typeof stopDroneTour === 'function') stopDroneTour();
-                R3.panX = 0; R3.panY = 0;
-                R3.zoom = parseFloat(e.target.value);
-                r3Apply();
-            });
             document.getElementById('r3-fs').addEventListener('click', e => {
                 e.stopPropagation();
                 const on = st.classList.toggle('full');
@@ -2614,10 +2607,10 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 // === настройки 3D-размещения ===
                 multi: true,                        // ставится вместе с кроватью
                 rooms: ["bedroom", "child"],
-                realSize: { w: 1.1, h: 0.7, d: 0.45 },   // 110 × 70 × 45 см (ширина, высота, глубина)
+                realSize: { w: 1.1, h: 0.75, d: 0.45 },   // 110 × 75 × 45 см (ширина, высота, глубина)
                 keepUpright: true,
                 keepOrientation: true,              // как у wardrobe_8: фасад модели в +Z, ширина по X → движок сам повернёт к стене лицом в комнату
-                place: { wall: "right", from: "front" },   // правая стена, ближе к зрителю (шкаф и трюмо #8 слева, тумбы у кровати)
+                place: { wall: "left" },            // левая стена (вдоль неё, рядом со шкафом; тумбочку у кровати объезжает сам)
                 flipFront: false,                   // если фасад смотрит в стену — поставьте true
                 desc: "Komod. Hajmi: 110 × 75 × 45 sm. / Комод. Размер: 110 × 75 × 45 см.",
                 elements: [
@@ -4040,15 +4033,24 @@ function stopDroneTour() {
 
 // ---------- ОБЛЁТ МЕБЕЛИ: камера подлетает к каждому предмету и облетает его ----------
 // Габариты предметов берём в системе координат комнаты (камеру на время замера сбрасываем).
+// Угол поворота комнаты (yaw), при котором фасад предмета смотрит прямо в камеру.
+// Предметы у левой стены смотрят вправо (+X) → -yaw, у правой — влево (-X) → +yaw; остальные смотрят на зрителя.
+function r3FacadeYaw(item) {
+    const pl = (item && item.place) || {};
+    if (pl.wall === 'left') return -72;
+    if (pl.wall === 'right') return 72;
+    if (pl.corner) return String(pl.corner).split('-')[1] === 'right' ? 45 : -45;
+    return 0;
+}
 function r3FurnitureStops() {
     if (typeof roomPivot === 'undefined' || !roomPivot || typeof furnModels === 'undefined') return [];
     const sv = { p: roomPivot.position.clone(), r: roomPivot.rotation.clone(), s: roomPivot.scale.clone() };
     roomPivot.position.set(0, 0, 0); roomPivot.rotation.set(0, 0, 0); roomPivot.scale.set(1, 1, 1);
     roomPivot.updateMatrixWorld(true);
-    // порядок облёта: кровать → тумбочки → остальная мебель → шкаф без комплекта → люстра
+    // порядок облёта: кровать → тумбочки → остальная мебель (слева направо) → шкаф без комплекта → люстра
     const rank = it => it.isBed ? 0 : (it.besideBed ? 1 : (it.isLamp ? 4 : (it.standalone ? 3 : 2)));
     const stops = [];
-    r3WantedItems.slice().sort((a, b) => rank(a) - rank(b)).forEach(item => {
+    r3WantedItems.slice().sort((a, b) => (rank(a) - rank(b)) || (r3FacadeYaw(a) - r3FacadeYaw(b))).forEach(item => {
         const rec = furnModels[item.id];
         if (!rec) return;
         [rec.holder, rec.holder2].forEach(h => {
@@ -4056,7 +4058,7 @@ function r3FurnitureStops() {
             const box = new THREE.Box3().setFromObject(h);
             if (box.isEmpty()) return;
             const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-            stops.push({ item, c, dia: Math.max(40, s.length()), lamp: !!item.isLamp });
+            stops.push({ item, c, dia: Math.max(40, s.length()), lamp: !!item.isLamp, fyaw: r3FacadeYaw(item) });
         });
     });
     roomPivot.position.copy(sv.p); roomPivot.rotation.copy(sv.r); roomPivot.scale.copy(sv.s);
@@ -4094,8 +4096,8 @@ function startFurnitureTour() {
     const target = 0.74 * Math.min(viewW, viewH);          // предмет занимает ~3/4 экрана
 
     // zoom, при котором предмет займёт нужную часть экрана (с учётом перспективы)
-    function zoomFor(stop, pitchDeg) {
-        const v = stop.c.clone().applyEuler(new THREE.Euler(-pitchDeg * Math.PI / 180, 0, 0, 'XYZ'));
+    function zoomFor(stop, pitchDeg, yawDeg) {
+        const v = stop.c.clone().applyEuler(new THREE.Euler(-pitchDeg * Math.PI / 180, (yawDeg || 0) * Math.PI / 180, 0, 'XYZ'));
         let z = 1.5;
         for (let k = 0; k < 6; k++) {
             const s2 = R3.fit * z;
@@ -4132,13 +4134,15 @@ function startFurnitureTour() {
     activeTourTl = tl;
     stops.forEach((stop, i) => {
         const pitch = stop.lamp ? 12 : -10;
+        // камера заходит со стороны фасада и слегка качается влево-вправо (±15°), чтобы показать объём
+        const y0 = Math.max(-88, Math.min(88, stop.fyaw - 15)), y1 = Math.max(-88, Math.min(88, stop.fyaw + 15));
         tl.to(tourObj, {
             fx: stop.c.x, fy: stop.c.y, fz: stop.c.z,
-            zoom: zoomFor(stop, pitch), pitch: pitch, yaw: -38,
-            duration: i === 0 ? 2.4 : 1.8, ease: "power2.inOut",
+            zoom: zoomFor(stop, pitch, stop.fyaw), pitch: pitch, yaw: y0,
+            duration: i === 0 ? 2.4 : 2.0, ease: "power2.inOut",
             onStart: () => showCaption(stop), onUpdate: applyFrame
         });
-        tl.to(tourObj, { yaw: 38, duration: 3.6, ease: "sine.inOut", onUpdate: applyFrame });
+        tl.to(tourObj, { yaw: y1, duration: 3.2, ease: "sine.inOut", onUpdate: applyFrame });
     });
     tl.to(tourObj, { fx: 0, fy: 0, fz: 0, yaw: -22, pitch: -2, zoom: 1, duration: 2.0, ease: "power2.out", onUpdate: applyFrame });
     if (droneSpeedMult !== 1) tl.timeScale(2);
