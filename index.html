@@ -2696,7 +2696,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
               realSize: { w: 1.8, d: 0.6, h: 2.3 },   // ПРИМЕРНЫЕ габариты (м): ширина, глубина, высота — поправьте под реальный размер
               uniformByHeight: true,                  // масштаб по высоте, пропорции модели не искажаются
               keepUpright: true, keepOrientation: true,
-              flipFront: false,                       // если фасад смотрит к стене — поставьте true
+              flipFront: true, 
+              rotateY: -90                
               desc: "Kir yuvish mashinasi va idish yuvish mashinasi bilan klassik oshxona. / Классический кухонный гарнитур со стиральной и посудомоечной машиной." }
         ]
     },
