@@ -2569,7 +2569,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     realSize: { w: 0.6 },              // ширина 60 см (глубина 45 — пропорционально модели)
     keepUpright: true,
     keepOrientation: true,
-    rotateY: 180,                      // фасад к зрителю (было -90 -> смотрел на правую стену)
+    rotateY: -90,                      // фасад модели смотрит в +X → поворот на -90° ставит его лицом к зрителю (+Z)
     desc: "Karovat yoniga 2 ta tumba. Hajmi: 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 60 × 45 см (каждая).",
     elements: [
         { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 60 }, area: 0.27 }
@@ -2608,20 +2608,20 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 setId: "set8",                      // гарнитура #8
                 name: "Komod / Комод",
                 material: "LDSP (Laminatlangan DSP / ЛДСП)",
-                coverImg: "./images/full-set-khuvaydo-8.jpg",   // TODO: положите отдельное фото комода в /images и поменяйте путь
-                images: ["./images/full-set-khuvaydo-8.jpg"],
+                coverImg: "./images/small-wardrobe-khuvaydo-8.jpg",
+                images: ["./images/small-wardrobe-khuvaydo-8.jpg"],
                 glb: "./glb_models/small_wardrobe_8.glb",
                 // === настройки 3D-размещения ===
                 multi: true,                        // ставится вместе с кроватью
                 rooms: ["bedroom", "child"],
-                realSize: { w: 1.1, h: 0.7, d: 0.45 },   // 110 × 70 × 45 см (ширина, высота, глубина)
+                realSize: { w: 1.1, h: 0.75, d: 0.45 },   // 110 × 75 × 45 см (ширина, высота, глубина)
                 keepUpright: true,
-                keepOrientation: false,             // движок сам повернёт и прижмёт к стене
-                place: { wall: "right" },           // у правой стены (шкаф и трюмо #8 стоят слева)
+                keepOrientation: true,              // как у wardrobe_8: фасад модели в +Z, ширина по X → движок сам повернёт к стене лицом в комнату
+                place: { wall: "right", from: "front" },   // правая стена, ближе к зрителю (шкаф и трюмо #8 слева, тумбы у кровати)
                 flipFront: false,                   // если фасад смотрит в стену — поставьте true
-                desc: "Komod. Hajmi: 110 × 70 × 45 sm. / Комод. Размер: 110 × 70 × 45 см.",
+                desc: "Komod. Hajmi: 110 × 75 × 45 sm. / Комод. Размер: 110 × 75 × 45 см.",
                 elements: [
-                    { name: "Komod / Комод", size: "110 × 70 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 110, h: 70 }, area: 0.5 }
+                    { name: "Komod / Комод", size: "110 × 75 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 110, h: 75 }, area: 0.5 }
                 ]
             }
         ]
