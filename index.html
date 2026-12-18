@@ -2569,7 +2569,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     realSize: { w: 0.6 },              // ширина 60 см (глубина 45 — пропорционально модели)
     keepUpright: true,
     keepOrientation: true,
-            // было -90: с ним фасад смотрел на правую стену; ещё -90° => 180, фасад к зрителю
+    rotateY: 180,                      // фасад к зрителю (было -90 -> смотрел на правую стену)
     desc: "Karovat yoniga 2 ta tumba. Hajmi: 60 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 60 × 45 см (каждая).",
     elements: [
         { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 60 }, area: 0.27 }
@@ -2591,7 +2591,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 realSize: { w: 0.45, h: 0.4, d: 0.5 },   // 45 × 40 × 50 см (ширина, высота, глубина)
                 keepUpright: true,
                 keepOrientation: true,
-                rotateY: 180,                    // если фасад смотрит не в комнату — 90 / -90 / 180
+                rotateY: -90,                    // фасад к зрителю (при 180 смотрел на левую стену)
                 desc: "Karovat yoniga 2 ta tumba. Hajmi: 45 × 40 × 50 sm (har biri). / 2 прикроватные тумбы. Размер: 45 × 40 × 50 см (каждая).",
                 elements: [
                     { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "45 × 40 × 50 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 45, h: 40 }, area: 0.45 }
