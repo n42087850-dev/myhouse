@@ -2059,7 +2059,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         function r3Dims() {
             const id = R3.active;
             const num = (name, lo, hi, d) => { const e = document.getElementById(`${name}-${id}`); const v = e ? parseFloat(String(e.value).replace(',', '.')) : NaN; return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
-            return { l: num('length', 1.5, 12, 4), w: num('width', 1.5, 12, 3.5), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
+            return { l: num('length', 1.5, 15, 5.5), w: num('width', 1.5, 15, 4.8), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
         }
         function r3Layout() {
             const room = document.getElementById('r3-room'); if (!room || R3.active === null) return;
@@ -2690,7 +2690,14 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             { id: "k10", name: "Khuvaydo Kitchen #10", coverImg: "./images/kitchen-khuvaydo-10.jpg", images: ["./images/kitchen-khuvaydo-10.jpg"], desc: "Keng va qulay oshxona garnituri #10." },
             { id: "k11", name: "Khuvaydo Kitchen #11", coverImg: "./images/kitchen-khuvaydo-11.jpg", images: ["./images/kitchen-khuvaydo-11.jpg"], desc: "Etnik modern uslubidagi oshxona #11." },
             { id: "k12", name: "Khuvaydo Kitchen #12", coverImg: "./images/kitchen-khuvaydo-12.jpg", images: ["./images/kitchen-khuvaydo-12.jpg"], desc: "Kompakt oshxona garnituri #12." },
-            { id: "k13", name: "Khuvaydo Kitchen #13", coverImg: "./images/kitchen-khuvaydo-13.jpg", images: ["./images/kitchen-khuvaydo-13.jpg"], glb: "./images/kitchen-13-v1-v1.glb", widthM: 3.4, coversWall: true, coverArea: 7.5, desc: "Katta xonadonlar uchun oshxona to'plami #13." }
+            { id: "k13", name: "Khuvaydo Kitchen #13", coverImg: "./images/kitchen-khuvaydo-13.jpg", images: ["./images/kitchen-khuvaydo-13.jpg"], glb: "./images/kitchen-13-v1-v1.glb", widthM: 3.4, coversWall: true, coverArea: 7.5, desc: "Katta xonadonlar uchun oshxona to'plami #13." },
+            { id: "k_kitchen_glb", name: "Khuvaydo Kitchen #14 (texnika bilan / с техникой)", coverImg: "./images/kitchen-khuvaydo-14.png", images: ["./images/kitchen-khuvaydo-14.png"],
+              glb: "./glb_models/kitchen.glb",
+              realSize: { w: 1.8, d: 0.6, h: 2.3 },   // ПРИМЕРНЫЕ габариты (м): ширина, глубина, высота — поправьте под реальный размер
+              uniformByHeight: true,                  // масштаб по высоте, пропорции модели не искажаются
+              keepUpright: true, keepOrientation: true,
+              flipFront: false,                       // если фасад смотрит к стене — поставьте true
+              desc: "Kir yuvish mashinasi va idish yuvish mashinasi bilan klassik oshxona. / Классический кухонный гарнитур со стиральной и посудомоечной машиной." }
         ]
     },
     {
@@ -2759,8 +2766,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                         <div><label>Xona turi / Тип комнаты</label><select id="type-${currentId}" onchange="r3OnTypeChange(${currentId})">${typeOptions}</select></div>
                     </div>
                     <div class="grid-3 form-group">
-                        <div><label>Uzunligi (m) / Длина</label><input type="number" id="length-${currentId}" oninput="r3OnDimChange(${currentId})" placeholder="4.5" step="0.1"></div>
-                        <div><label>Kengligi (m) / Ширина</label><input type="number" id="width-${currentId}" oninput="r3OnDimChange(${currentId})" placeholder="3.5" step="0.1"></div>
+                        <div><label>Uzunligi (m) / Длина</label><input type="number" id="length-${currentId}" oninput="r3OnDimChange(${currentId})" placeholder="5.5" step="0.1"></div>
+                        <div><label>Kengligi (m) / Ширина</label><input type="number" id="width-${currentId}" oninput="r3OnDimChange(${currentId})" placeholder="4.8" step="0.1"></div>
                         <div><label>Balandligi (m) / Высота</label><input type="number" id="height-${currentId}" oninput="r3OnDimChange(${currentId})" placeholder="2.8" step="0.1"></div>
                     </div>
                     <div class="form-group">
@@ -3567,11 +3574,11 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                             <div class="grid-3" style="margin-bottom: 8px;">
                                 <div>
                                     <label>Uzunligi (L)</label>
-                                    <input type="number" id="modalRoomL" placeholder="4.5" step="0.1" oninput="recalculateSpatialArea()">
+                                    <input type="number" id="modalRoomL" placeholder="5.5" step="0.1" oninput="recalculateSpatialArea()">
                                 </div>
                                 <div>
                                     <label>Kengligi (W)</label>
-                                    <input type="number" id="modalRoomW" placeholder="3.5" step="0.1" oninput="recalculateSpatialArea()">
+                                    <input type="number" id="modalRoomW" placeholder="4.8" step="0.1" oninput="recalculateSpatialArea()">
                                 </div>
                                 <div>
                                     <label>Balandligi (H)</label>
@@ -4231,7 +4238,7 @@ function startDroneTour(mode) {
         if (typeof r3Apply === 'function') r3Apply();
     }
 
-    const d = (typeof r3Dims === 'function') ? r3Dims() : { l: 4, w: 3.5, h: 2.7 };
+    const d = (typeof r3Dims === 'function') ? r3Dims() : { l: 5.5, w: 4.8, h: 2.7 };
     const st = document.getElementById('r3-stage');
     const viewW = st ? st.clientWidth : 392;
     const viewH = st ? st.clientHeight : 400;
@@ -4406,7 +4413,7 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
     const parent = holder.parent;
     if (parent) parent.remove(holder);
 
-    const dims = (typeof r3Dims === 'function') ? r3Dims() : { l: 4, w: 3.5, h: 2.7 };
+    const dims = (typeof r3Dims === 'function') ? r3Dims() : { l: 5.5, w: 4.8, h: 2.7 };
     const W = dims.w * R3_PPM, H = dims.h * R3_PPM, D = dims.l * R3_PPM;
 
     // 1. Сброс
@@ -4713,7 +4720,10 @@ function r3FurnitureNote(msg) {
             + 'padding:8px 10px;font-size:12px;line-height:1.35;';
         stage.appendChild(el);
     }
-    el.textContent = msg;
+    const dd = (typeof r3Dims === 'function') ? r3Dims() : null;
+    const hint = (dd && /joy yetarli|не хватает|Xona kichik|Комната мала/.test(msg))
+        ? '  👉 Xona hozir ' + dd.w.toFixed(1) + '×' + dd.l.toFixed(1) + ' m. «Kengligi/Uzunligi» maydonlarida kattaroq o\'lcham kiriting. / Сейчас комната ' + dd.w.toFixed(1) + '×' + dd.l.toFixed(1) + ' м — увеличьте «Ширина/Длина».' : '';
+    el.textContent = msg + hint;
     el.style.display = 'block';
 }
 
@@ -4791,7 +4801,7 @@ function syncThreeWithCssRoom() {
 
     // Повторяем CSS: translate3d(px, py, 420*kk - s2*D/2) scale(s2) rotateX(pitch) rotateY(yaw)
     const s2 = (R3.fit || 1) * (R3.zoom || 1);
-    const D = ((typeof r3Dims === 'function') ? r3Dims().l : 4) * R3_PPM;
+    const D = ((typeof r3Dims === 'function') ? r3Dims().l : 5.5) * R3_PPM;
 
     // Y в CSS направлен вниз, в Three — вверх: pitch меняет знак.
     // Порядок 'XYZ' = Rx * Ry, как в CSS "rotateX() rotateY()".
