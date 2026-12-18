@@ -1756,6 +1756,14 @@ function r3LoadPhotos() {
                 }).concat(item.id);
             } else {
                 ids = [item.id];   // кухни / прихожие — как раньше, заменяют всё
+                // кухонный гарнитур с реальными габаритами: подгоняем комнату под него (ширина = гарнитур + запас, длина — рабочая зона)
+                if (item.fitRoom && item.realSize) {
+                    const fw = item.fitRoom.w || (item.realSize.w + 0.8), fl = item.fitRoom.l || 3.0;
+                    const we = document.getElementById(`width-${roomId}`), le = document.getElementById(`length-${roomId}`);
+                    if (we) we.value = fw.toFixed(1);
+                    if (le) le.value = fl.toFixed(1);
+                    if (typeof r3Layout === 'function' && String(R3.active) === String(roomId)) r3Layout();
+                }
             }
             R3.furniture[roomId] = ids.length ? ids : null;
         }
@@ -2696,8 +2704,9 @@ if (sf === 'wall' && o.kind === 'hybrid') {
               realSize: { w: 1.8, d: 0.6, h: 2.3 },   // ПРИМЕРНЫЕ габариты (м): ширина, глубина, высота — поправьте под реальный размер
               uniformByHeight: true,                  // масштаб по высоте, пропорции модели не искажаются
               keepUpright: true, keepOrientation: true,
-              flipFront: true, 
-              rotateY: 90,               
+              fitRoom: { w: 2.6, l: 3.2 },            // при выборе комната подгоняется под гарнитур: 2.6 × 3.2 м (ширина × длина)
+              rotateY: 90,                            // проверено на экране: с 90 фасад смотрит в комнату
+              flipFront: false,                       // если фасад смотрит к стене — поставьте true
               desc: "Kir yuvish mashinasi va idish yuvish mashinasi bilan klassik oshxona. / Классический кухонный гарнитур со стиральной и посудомоечной машиной." }
         ]
     },
