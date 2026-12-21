@@ -1736,10 +1736,13 @@ function r3LoadPhotos() {
             const v = R3.furniture[roomId];
             return Array.isArray(v) ? v : (v ? [v] : []);
         }
+        let _r3FurnIdx = null;
         function r3FindFurnItem(id) {
-            let found = null;
-            huvaydoCatalog.forEach(cat => cat.items.forEach(it => { if (it.id === id) found = it; }));
-            return found;
+            if (!_r3FurnIdx) {   // индекс каталога строим один раз, а не перебираем весь каталог при каждом вызове
+                _r3FurnIdx = new Map();
+                huvaydoCatalog.forEach(cat => cat.items.forEach(it => { _r3FurnIdx.set(it.id, it); }));
+            }
+            return _r3FurnIdx.get(id) || null;
         }
         function r3IsMulti(it) { return Boolean(it && (it.multi || it.isBed)); }
         function r3SelectFurniture(roomId, item) {
@@ -1766,6 +1769,7 @@ function r3LoadPhotos() {
                 }
             }
             R3.furniture[roomId] = ids.length ? ids : null;
+            if (typeof r3Layout === 'function' && String(R3.active) === String(roomId)) r3Layout();   // комната подстраивается под мебель
         }
 
         // --- люстра: отдельный блок под каталогом мебели (только на вкладке «Мебель») ---
@@ -2064,10 +2068,45 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         }
  
         const R3_PPM = 300;
+        // Оценка минимальных размеров комнаты под выбранную мебель (в метрах, по реальным габаритам realSize).
+        // Только для 3D-визуализатора: поля калькулятора не меняются.
+        const _r3NeedCache = {};
+        function r3NeedDims(roomId) {
+            const key = r3FurnIds(roomId).join('|');
+            const c = _r3NeedCache[roomId];
+            if (c && c.key === key) return c.val;      // r3Dims() вызывается каждый кадр — считаем только при смене выбора
+            const val = r3NeedDimsCalc(roomId);
+            _r3NeedCache[roomId] = { key, val };
+            return val;
+        }
+        function r3NeedDimsCalc(roomId) {
+            const items = r3FurnIds(roomId).map(r3FindFurnItem).filter(Boolean);
+            if (!items.length) return null;
+            let back = 0, backD = 0; const L = { d: 0, sum: 0 }, R = { d: 0, sum: 0 };
+            items.forEach(it => {
+                const rs = it.realSize || {};
+                const iw = rs.w || it.widthM || 1.0, idp = rs.d || (it.isBed ? 2.2 : 0.6);
+                if (!r3IsMulti(it)) {                       // кухня / прихожая
+                    if (it.fitRoom) return;                 // эти сами выставляют размеры комнаты (fitRoom)
+                    back = Math.max(back, iw + 0.3); backD = Math.max(backD, idp); return;
+                }
+                const wall = it.place && it.place.wall;
+                if (wall === 'left') { L.d = Math.max(L.d, idp); L.sum += iw; }
+                else if (wall === 'right') { R.d = Math.max(R.d, idp); R.sum += iw; }
+                else { back += iw * (it.besideBed ? 2 : 1); backD = Math.max(backD, idp); }
+            });
+            const up = v => Math.ceil(v * 10) / 10;
+            return { w: up(Math.max(back + 0.4, L.d + R.d + 1.2)), l: up(Math.max(backD + 1.0, L.sum + 0.4, R.sum + 0.4)) };
+        }
+        const R3_DEFAULT_ROOM = 3.0;   // комната по умолчанию 3 × 3 м; с мебелью увеличивается ровно настолько, чтобы мебель влезла в реальных размерах
         function r3Dims() {
             const id = R3.active;
-            const num = (name, lo, hi, d) => { const e = document.getElementById(`${name}-${id}`); const v = e ? parseFloat(String(e.value).replace(',', '.')) : NaN; return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
-            return { l: num('length', 1.5, 15, 5.5), w: num('width', 1.5, 15, 4.8), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
+            const raw = (name) => { const e = document.getElementById(`${name}-${id}`); const v = e ? parseFloat(String(e.value).replace(',', '.')) : NaN; return v; };
+            const num = (name, lo, hi, d) => { const v = raw(name); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
+            let nd = null;
+            try { nd = (id !== null && id !== undefined) ? r3NeedDims(id) : null; } catch (e) { nd = null; }
+            const dl = Math.max(R3_DEFAULT_ROOM, nd ? nd.l : 0), dw = Math.max(R3_DEFAULT_ROOM, nd ? nd.w : 0);
+            return { l: num('length', 1.5, 15, dl), w: num('width', 1.5, 15, dw), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
         }
         function r3Layout() {
             const room = document.getElementById('r3-room'); if (!room || R3.active === null) return;
@@ -4103,11 +4142,12 @@ function stopDroneTour() {
 // Угол поворота комнаты (yaw), при котором фасад предмета смотрит прямо в камеру.
 // Предметы у левой стены смотрят вправо (+X) → -yaw, у правой — влево (-X) → +yaw; остальные смотрят на зрителя.
 function r3FacadeYaw(item) {
+    if (item && typeof item.tourYaw === 'number') return item.tourYaw;   // можно задать вручную в каталоге: tourYaw: 0 / 72 / -72 ...
     const pl = (item && item.place) || {};
-    if (pl.wall === 'left') return -72;
-    if (pl.wall === 'right') return 72;
+    if (pl.wall === 'left') return -72;     // у левой стены фасад смотрит вправо (+X)
+    if (pl.wall === 'right') return 72;     // у правой — влево (-X)
     if (pl.corner) return String(pl.corner).split('-')[1] === 'right' ? 45 : -45;
-    return 0;
+    return 0;                               // у задней стены — фасад на зрителя
 }
 function r3FurnitureStops() {
     if (typeof roomPivot === 'undefined' || !roomPivot || typeof furnModels === 'undefined') return [];
@@ -4125,7 +4165,7 @@ function r3FurnitureStops() {
             const box = new THREE.Box3().setFromObject(h);
             if (box.isEmpty()) return;
             const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-            stops.push({ item, c, dia: Math.max(40, s.length()), lamp: !!item.isLamp, fyaw: r3FacadeYaw(item) });
+            stops.push({ item, c, s, dia: Math.max(40, s.length()), lamp: !!item.isLamp, fyaw: r3FacadeYaw(item) });
         });
     });
     roomPivot.position.copy(sv.p); roomPivot.rotation.copy(sv.r); roomPivot.scale.copy(sv.s);
@@ -4162,15 +4202,18 @@ function startFurnitureTour() {
     const D = r3Dims().l * R3_PPM;
     const target = 0.74 * Math.min(viewW, viewH);          // предмет занимает ~3/4 экрана
 
-    // zoom, при котором предмет займёт нужную часть экрана (с учётом перспективы)
+    // zoom, при котором ФАСАД предмета (его ширина и высота, как их видит камера) занимает ~86% кадра
     function zoomFor(stop, pitchDeg, yawDeg) {
         const v = stop.c.clone().applyEuler(new THREE.Euler(-pitchDeg * Math.PI / 180, (yawDeg || 0) * Math.PI / 180, 0, 'XYZ'));
+        const fr = (yawDeg || 0) * Math.PI / 180;
+        const hExt = Math.max(30, Math.abs(stop.s.x * Math.cos(fr)) + Math.abs(stop.s.z * Math.sin(fr)));   // ширина фасада в кадре
+        const vExt = Math.max(30, stop.s.y);
         let z = 1.5;
         for (let k = 0; k < 6; k++) {
             const s2 = R3.fit * z;
             const Zc = 420 * kk - s2 * D / 2 + s2 * v.z;
             const f = P / Math.max(P * 0.2, P - Zc);
-            z = Math.min(7, Math.max(0.8, target / (stop.dia * f * R3.fit)));
+            z = Math.min(8, Math.max(0.8, Math.min(0.86 * viewW / (hExt * f * R3.fit), 0.86 * viewH / (vExt * f * R3.fit))));
         }
         return z;
     }
@@ -4200,9 +4243,9 @@ function startFurnitureTour() {
     const tl = gsap.timeline({ onComplete: () => { stopDroneTour(); } });
     activeTourTl = tl;
     stops.forEach((stop, i) => {
-        const pitch = stop.lamp ? 12 : -10;
-        // камера заходит со стороны фасада и слегка качается влево-вправо (±15°), чтобы показать объём
-        const y0 = Math.max(-88, Math.min(88, stop.fyaw - 15)), y1 = Math.max(-88, Math.min(88, stop.fyaw + 15));
+        const pitch = stop.lamp ? 12 : -6;
+        // камера заходит со стороны фасада и слегка качается влево-вправо (±10°), чтобы показать объём
+        const y0 = Math.max(-88, Math.min(88, stop.fyaw - 10)), y1 = Math.max(-88, Math.min(88, stop.fyaw + 10));
         tl.to(tourObj, {
             fx: stop.c.x, fy: stop.c.y, fz: stop.c.z,
             zoom: zoomFor(stop, pitch, stop.fyaw), pitch: pitch, yaw: y0,
