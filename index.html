@@ -2701,11 +2701,11 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             { id: "k13", name: "Khuvaydo Kitchen #13", coverImg: "./images/kitchen-khuvaydo-13.jpg", images: ["./images/kitchen-khuvaydo-13.jpg"], glb: "./images/kitchen-13-v1-v1.glb", widthM: 3.4, coversWall: true, coverArea: 7.5, desc: "Katta xonadonlar uchun oshxona to'plami #13." },
             { id: "k_kitchen_glb", name: "Khuvaydo Kitchen #14 (texnika bilan / с техникой)", coverImg: "./images/kitchen-khuvaydo-14.png", images: ["./images/kitchen-khuvaydo-14.png"],
               glb: "./glb_models/kitchen.glb",
-              realSize: { w: 1.8, d: 0.6, h: 2.3 },   // ПРИМЕРНЫЕ габариты (м): ширина, глубина, высота — поправьте под реальный размер
-              uniformByHeight: true,                  // масштаб по высоте, пропорции модели не искажаются
+              realSize: { w: 2.6, d: 0.6, h: 3.0 },   // w/h здесь не важны (fillWall растягивает на всю стену), d — глубина гарнитура, м
+              fillWall: true,                         // на всю стену: от пола до потолка и по всей ширине
               keepUpright: true, keepOrientation: true,
-              fitRoom: { w: 2.6, l: 3.2 },            
-              rotateY: 270,                            
+              fitRoom: { w: 2.6, l: 3.2 },            // комната: 2.6 × 3.2 м
+              rotateY: 270,                           // проверено на экране: фасад смотрит в комнату
               desc: "Kir yuvish mashinasi va idish yuvish mashinasi bilan klassik oshxona. / Классический кухонный гарнитур со стиральной и посудомоечной машиной." },
             { id: "k_great_kitchen", name: "Khuvaydo Kitchen #15 (klassik, yashil-oq / классика, зелёно-белая)", coverImg: "./images/kitchen-khuvaydo-15.png", images: ["./images/kitchen-khuvaydo-15.png"],
               glb: "./glb_models/great_kitchen.glb",
@@ -4407,6 +4407,9 @@ function initThreeOverlay() {
     animateThree();
 }
 
+// true = мебель без освещения (цвет текстуры как есть, свет сайта на неё не действует); false = обычное освещение сцены
+const FURNITURE_UNLIT = true;
+
 /**
  * Ставит мебель в комнату:
  *  - прижимает к полу и к задней стене;
@@ -4467,11 +4470,21 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
             measure();
         }
     }
-    if (meta.rotateY) {
-        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(meta.rotateY));
+    // ТЕСТ без правки кода: добавьте к адресу сайта ?rotid=k_kitchen_glb&rot=180&flip=0 (rot: 0/90/180/270, flip: 0 или 1)
+    let _rotY = meta.rotateY || 0, _flip = !!meta.flipFront;
+    try {
+        const _q = new URLSearchParams(location.search);
+        if (_q.get('rotid') === meta.id) {
+            if (_q.has('rot')) _rotY = parseFloat(_q.get('rot')) || 0;
+            if (_q.has('flip')) _flip = _q.get('flip') === '1';
+        }
+    } catch (e) {}
+    meta._effRot = _rotY; meta._effFlip = _flip;
+    if (_rotY) {
+        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(_rotY));
         measure();
     }
-    if (meta.flipFront) {
+    if (_flip) {
         model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI);
         measure();
     }
@@ -4540,8 +4553,14 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
             const sideWall = !!(meta.place && meta.place.wall);
             holder.scale.set(sideWall ? sz : sx, sy, sideWall ? sx : sz);
             if (meta.uniformByHeight && meta.realSize.h) holder.scale.setScalar((meta.realSize.h * R3_PPM) / (size.y || 1));   // без искажения пропорций
+            // fillWall: гарнитур на всю стену — по всей ширине комнаты и от пола до потолка, глубина — realSize.d
+            let _fill = false;
+            if (meta.fillWall) {
+                holder.scale.set(W / (size.x || 1), H / (size.y || 1), (meta.realSize.d * R3_PPM) / (size.z || 1));
+                _fill = true;
+            }
             const gap = 0.10 * R3_PPM;   // 10 см запас
-            if (sideWall ? (W < td + gap || D < tw + gap) : (W < tw + gap || D < td + gap)) {
+            if (!_fill && (sideWall ? (W < td + gap || D < tw + gap) : (W < tw + gap || D < td + gap))) {
                 const wUz = meta.isBed ? 'krovat' : 'mebel', wRu = meta.isBed ? 'кровать' : 'мебель';
                 fitMsg = `⚠️ Xona kichik: ${wUz} ${meta.realSize.w * 100}×${meta.realSize.d * 100} sm, xona ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} sm. / `
                        + `Комната мала: ${wRu} ${meta.realSize.w * 100}×${meta.realSize.d * 100} см, комната ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} см.`;
@@ -4680,6 +4699,7 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
         }
     }
 
+    try { console.info('[MYHOUSE furniture]', meta.id, {rotateY: meta._effRot, flipFront: meta._effFlip, finalSize_m: [size.x / R3_PPM, size.y / R3_PPM, size.z / R3_PPM].map(v => +v.toFixed(2)), file: meta.glb}); } catch (e) {}
     holder.position.set(px, pyLamp !== null ? pyLamp : py, pz);
     holder.updateMatrixWorld(true);
 
@@ -4878,12 +4898,26 @@ function setRoom3DModels(items) {
                 const model = gltf.scene;
                 model.traverse(function (child) {
                     if (child.isMesh && child.material) {
-                        const mats = Array.isArray(child.material) ? child.material : [child.material];
-                        mats.forEach(m => {
+                        const conv = (m) => {
                             if (m.map) m.map.encoding = THREE.sRGBEncoding;
-                            m.side = THREE.DoubleSide;
-                            m.needsUpdate = true;
-                        });
+                            if (!FURNITURE_UNLIT) { m.side = THREE.DoubleSide; m.needsUpdate = true; return m; }
+                            // «ни грамма света»: материал без освещения и без тон-маппинга — на экране ровно цвет текстуры
+                            const b = new THREE.MeshBasicMaterial({
+                                name: m.name,
+                                color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+                                map: m.map || null,
+                                alphaMap: m.alphaMap || null,
+                                transparent: !!m.transparent,
+                                opacity: (m.opacity != null) ? m.opacity : 1,
+                                alphaTest: m.alphaTest || 0,
+                                vertexColors: !!m.vertexColors,
+                                side: THREE.DoubleSide
+                            });
+                            b.toneMapped = false;
+                            if (m !== b) m.dispose();
+                            return b;
+                        };
+                        child.material = Array.isArray(child.material) ? child.material.map(conv) : conv(child.material);
                     }
                 });
                 // holder: только scale/position; model: только поворот
