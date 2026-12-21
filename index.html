@@ -2177,7 +2177,13 @@ if (sf === 'wall' && o.kind === 'hybrid') {
 },
 
             { id: "hallway_3", name: "Khuvaydo Hallway #3", coverImg: "./images/hallway-khuvaydo-3.jpg", images: ["./images/hallway-khuvaydo-3.jpg"], desc: "Yorug' uslubdagi vertikal chiziqli puf va ko'zguli dahliz garnituri." },
-            { id: "hallway_4", name: "Khuvaydo Hallway #4", coverImg: "./images/hallway-khuvaydo-4.jpg", images: ["./images/hallway-khuvaydo-4.jpg"], desc: "Yog'ochli ochiq tokchaga ega shinam o'rnatma shkaf-dahliz garnituri." }
+            { id: "hallway_4", name: "Khuvaydo Hallway #4", coverImg: "./images/hallway-khuvaydo-4.jpg", images: ["./images/hallway-khuvaydo-4.jpg"],
+              glb: "./glb_models/hallway_4.glb",
+              realSize: { w: 2.66, d: 0.58, h: 2.7 },   // точные габариты модели из GLB (м): ширина, глубина, высота
+              keepUpright: true, keepOrientation: true,
+              fitRoom: { w: 3.2, l: 3.0 },              // комната подгоняется под гарнитур: 3.2 × 3.0 м
+              rotateY: 0,                               // фасад модели смотрит в +Z (в комнату); если на экране наоборот — 180
+              desc: "Yog'ochli ochiq tokchaga ega shinam o'rnatma shkaf-dahliz garnituri." }
         ]
     },
     {
