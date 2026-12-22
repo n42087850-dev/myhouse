@@ -3399,8 +3399,27 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     items.push({ name: "Tekislash uchun finish shpatlevka (taxminan) / Финишная шпатлевка для выравнивания (ориентировочно)", qty: Math.ceil(room.wallArea / 15), unit: "qop / меш." });
                 }
 
+                // --- участок за кухней: белая стена, плитка только в фартуке ---
+                const kit = r3FurnIds(room.id).map(r3FindFurnItem).find(it => it && huvaydoCatalog.some(c => c.type === 'kitchen' && c.items.includes(it)));
+                const kitW = !kit ? 0 : Math.min(room.width, kit.fillWall ? room.width : ((kit.realSize && kit.realSize.w) || kit.widthM || 0));
+                const kitArea = Math.min(room.wallArea, kitW * room.height);
+                const apron = kitW * (kit && kit._band || 0.6);
+                const isTile = wallFinish === 'tile' || wallFinish === 'keramogranit';
+                const freeWall = room.wallArea - kitArea;                // отделка стен без участка за кухней
+                const tileArea = freeWall + apron;
+                if (kitW && wallFinish !== 'paint') {                    // при покраске эта площадь уже учтена
+                    const white = kitArea - (isTile ? apron : 0);
+                    items.push({ name: "Oshxona orqasidagi oq devor uchun bo'yoq (2 qatlam) / Краска белая за кухней (в 2 слоя)", qty: parseFloat((white * 0.25).toFixed(1)), unit: "l / л" });
+                }
+                const shown = kitW ? r3Chosen(room.id, 'wall') : null;
+                if (!isTile && shown && shown.v === 'tile') {            // плитка выбрана только для фартука
+                    items.push({ name: "Fartuk plitkasi + 10% / Плитка на фартук + 10%", qty: parseFloat((apron * 1.1).toFixed(1)), unit: "m²" });
+                    items.push({ name: "Fartuk uchun plitka yelimi (25 kg) / Клей плиточный на фартук (25 кг)", qty: Math.ceil(apron / 4), unit: "qop / меш." });
+                    items.push({ name: "Fartuk uchun zatirka / Затирка на фартук", qty: Math.ceil(apron / 10), unit: "kg" });
+                }
+
                 if (wallFinish === 'wallpaper') {
-                    const effectivePerim = Math.max(1, perim - (room.winDoors / (room.height || 2.8)));
+                    const effectivePerim = Math.max(1, perim - (room.winDoors / (room.height || 2.8)) - kitW);
                     const stripsNeeded = Math.ceil(effectivePerim / 1.06);
                     const stripsPerRoll = Math.max(1, Math.floor(10 / ((room.height || 2.8) + 0.1)));
                     const rollsCount = Math.ceil(stripsNeeded / stripsPerRoll);
@@ -3410,12 +3429,12 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     items.push({ name: "Interer bo'yog'i (2 qatlam) / Краска интерьерная (в 2 слоя)", qty: parseFloat((room.wallArea * 0.25).toFixed(1)), unit: "l / л" });
                     items.push({ name: "Maxsus pautinka / shisha tola / Спец. паутинка / Стеклохолст", qty: parseFloat((room.wallArea * 1.05).toFixed(1)), unit: "m²" });
                 } else if (wallFinish === 'plaster') {
-                    items.push({ name: "Dekorativ shtukaturka / panellar / Декоративная штукатурка / Панели", qty: parseFloat(room.wallArea.toFixed(1)), unit: "m²" });
-                    items.push({ name: "Himoya laki / mum / Защитный лак / Воск", qty: parseFloat((room.wallArea * 0.1).toFixed(1)), unit: "l / л" });
+                    items.push({ name: "Dekorativ shtukaturka / panellar / Декоративная штукатурка / Панели", qty: parseFloat(freeWall.toFixed(1)), unit: "m²" });
+                    items.push({ name: "Himoya laki / mum / Защитный лак / Воск", qty: parseFloat((freeWall * 0.1).toFixed(1)), unit: "l / л" });
                 } else if (wallFinish === 'tile' || wallFinish === 'keramogranit') {
-                    items.push({ name: `Devor plitkasi (${wallFinish === 'keramogranit' ? 'Keramogranit' : 'Kafel'}) + 10% / Плитка стен (${wallFinish === 'keramogranit' ? 'Керамогранит' : 'Кафель'}) + 10%`, qty: parseFloat((room.wallArea * 1.1).toFixed(1)), unit: "m²" });
-                    items.push({ name: "Plitka yelimi (25 kg) / Клей плиточный (25кг)", qty: Math.ceil(room.wallArea / 4), unit: "qop / меш." });
-                    items.push({ name: "Choklar uchun zatirka / Затирка для швов", qty: Math.ceil(room.wallArea / 10), unit: "kg" });
+                    items.push({ name: `Devor plitkasi (${wallFinish === 'keramogranit' ? 'Keramogranit' : 'Kafel'}) + 10% / Плитка стен (${wallFinish === 'keramogranit' ? 'Керамогранит' : 'Кафель'}) + 10%`, qty: parseFloat((tileArea * 1.1).toFixed(1)), unit: "m²" });
+                    items.push({ name: "Plitka yelimi (25 kg) / Клей плиточный (25кг)", qty: Math.ceil(tileArea / 4), unit: "qop / меш." });
+                    items.push({ name: "Choklar uchun zatirka / Затирка для швов", qty: Math.ceil(tileArea / 10), unit: "kg" });
                 }
 
                 if (ceilingFinish === 'stretch') {
@@ -4659,7 +4678,7 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
                 _fill = true;
             }
             const gap = 0.10 * R3_PPM;   // 10 см запас
-            if (!_fill && (sideWall ? (W < td + gap || D < tw + gap) : (W < tw + gap || D < td + gap))) {
+            if (!_fill && (sideWall ? (W < td + gap || D < tw + gap) : (W < tw + (meta.measureByHeight || /^k/.test(meta.id) ? -0.02 * R3_PPM : gap) || D < td + gap))) {
                 const wUz = meta.isBed ? 'krovat' : 'mebel', wRu = meta.isBed ? 'кровать' : 'мебель';
                 fitMsg = `⚠️ Xona kichik: ${wUz} ${meta.realSize.w * 100}×${meta.realSize.d * 100} sm, xona ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} sm. / `
                        + `Комната мала: ${wRu} ${meta.realSize.w * 100}×${meta.realSize.d * 100} см, комната ${(W / R3_PPM * 100).toFixed(0)}×${(D / R3_PPM * 100).toFixed(0)} см.`;
@@ -4824,6 +4843,84 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
 }
 
 /** Расставляет все выбранные предметы: сначала кровать, затем трюмо относительно неё. */
+// === Стена за кухней: белая покраска; плитка/керамогранит — только в фартуке, обои туда не клеятся ===
+let r3KitWall = null, r3KitKey = '';
+const r3TileCache = {};
+function r3FindBacksplash(holder, box) {            // ищем просвет между нижними и верхними шкафами
+    const ray = new THREE.Raycaster(), dir = new THREE.Vector3(0, 0, -1), lows = [], highs = [];
+    holder.updateMatrixWorld(true);
+    for (let i = 1; i <= 7; i++) {
+        const x = box.min.x + (box.max.x - box.min.x) * i / 8;
+        let lo = null;
+        for (let m = 0.7; m <= 2.2; m += 0.03) {
+            const y = box.min.y + m * R3_PPM;
+            ray.set(new THREE.Vector3(x, y, box.max.z + 10), dir);
+            const hit = ray.intersectObject(holder, true).length > 0;
+            if (!hit && lo === null && m <= 1.3) lo = y;
+            if (hit && lo !== null) {
+                if (y - lo >= 0.25 * R3_PPM) { lows.push(lo); highs.push(y); break; }
+                lo = null;
+            }
+        }
+    }
+    const mid = a => a.sort((p, q) => p - q)[Math.floor(a.length / 2)];
+    return lows.length ? [mid(lows) - 0.05 * R3_PPM, mid(highs) + 0.05 * R3_PPM]
+                       : [box.min.y + 0.85 * R3_PPM, box.min.y + 1.55 * R3_PPM];
+}
+function r3UpdateKitchenWall() {
+    if (!roomPivot) return;
+    if (r3KitWall) { roomPivot.remove(r3KitWall); r3KitWall.children.forEach(c => { c.geometry.dispose(); c.material.dispose(); }); r3KitWall = null; }
+    const item = r3WantedItems.find(it => huvaydoCatalog.some(c => c.type === 'kitchen' && c.items.includes(it)));
+    const rec = item && furnModels[item.id];
+    if (!rec || !rec.holder || !rec.holder.parent) return;
+    const dm = r3Dims(), D = dm.l * R3_PPM, H = dm.h * R3_PPM;
+    const box = new THREE.Box3().setFromObject(rec.holder);
+    // setFromObject даёт мировые координаты: переводим в координаты комнаты
+    roomPivot.updateMatrixWorld(true);
+    const saved = { p: roomPivot.position.clone(), r: roomPivot.rotation.clone(), s: roomPivot.scale.clone() };
+    roomPivot.position.set(0, 0, 0); roomPivot.rotation.set(0, 0, 0); roomPivot.scale.set(1, 1, 1);
+    roomPivot.updateMatrixWorld(true);
+    box.setFromObject(rec.holder);
+    const w = box.max.x - box.min.x, cx = (box.min.x + box.max.x) / 2;
+    // ширина комнаты = длине кухни: по бокам не остаётся пустого места (модель не растягивается)
+    const fitW = w / R3_PPM, we = document.getElementById(`width-${R3.active}`);
+    if ((item.realSize || item.widthM) && !item.fillWall && we && fitW >= 1.5 && fitW <= 15 && Math.abs(dm.w - fitW) > 0.015) {
+        we.value = fitW.toFixed(2);
+        setTimeout(r3Layout, 0);
+    }
+    const key = [item.id, Math.round(w), Math.round(box.max.y - box.min.y)].join('|');
+    if (key !== r3KitKey) { r3KitKey = key; rec.band = null; }
+    rec.band = rec.band || r3FindBacksplash(rec.holder, box);
+    item._band = (rec.band[1] - rec.band[0]) / R3_PPM;
+    roomPivot.position.copy(saved.p); roomPivot.rotation.copy(saved.r); roomPivot.scale.copy(saved.s);
+    roomPivot.updateMatrixWorld(true);
+
+    const plane = (ph, y, z, mat) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, ph), mat);
+        m.position.set(cx, y, z); r3KitWall.add(m);
+    };
+    r3KitWall = new THREE.Group();
+    plane(H, 0, -D / 2 + 0.4, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+
+    const o = r3Chosen(R3.active, 'wall');
+    if (o && o.v === 'tile' && o.img) {
+        const [y0, y1] = rec.band, ph = y1 - y0;
+        let tex = r3TileCache[o.id];
+        if (!tex || tex.userData.src !== o.img) {
+            tex = new THREE.TextureLoader().load(o.img);
+            tex.userData = { src: o.img };
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.encoding = THREE.sRGBEncoding;
+            r3TileCache[o.id] = tex;
+        }
+        const tw = o.rollM ? o.rollM * R3_PPM / (o.patternScale || 1) : (o.sz || 65) * 3;
+        const th = o.rollM ? tw * (o._aspect || 1) : (o.sz2 || o.sz || 65) * 3;
+        tex.repeat.set(w / tw, ph / th);
+        plane(ph, (y0 + y1) / 2, -D / 2 + 0.7, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    }
+    roomPivot.add(r3KitWall);
+}
+
 function r3LayoutFurniture() {
     const msgs = [];
     const ctx = { wallBoxes: { left: [], right: [] } };
@@ -4852,6 +4949,7 @@ function r3LayoutFurniture() {
         }
         if (furnErrors[item.id]) msgs.push(furnErrors[item.id]);
     });
+    r3UpdateKitchenWall();
     r3FurnitureNote(msgs.join('  •  '));
 }
 
@@ -4985,7 +5083,7 @@ function setRoom3DModels(items) {
     });
     Object.keys(furnErrors).forEach(id => { if (!wantedIds.has(id)) delete furnErrors[id]; });
 
-    if (!items.length) { r3FurnitureNote(''); return; }
+    if (!items.length) { r3UpdateKitchenWall(); r3FurnitureNote(''); return; }
 
     initThreeOverlay();
     if (!gltfLoader || !roomPivot) return;
