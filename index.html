@@ -2382,7 +2382,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     isBed: true,
                     realSize: { w: 1.7, d: 2.2 },
                     keepUpright: true, autoOrient: true,
-                    rotateY: 0,   // изголовье не у стены → 180
+                    rotateY: 180,   // изголовьем к задней стене
                     desc: "Krovat #3. / Кровать #3.",
                     elements: [ { name: "Krovat / Кровать", size: "170 × 220 см · matras / матрас 155 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 170 }, area: 3.74 } ]
                 },
@@ -2395,7 +2395,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     isBed: true,
                     realSize: { w: 1.85, d: 2.2 },
                     keepUpright: true, autoOrient: true,
-                    rotateY: 0,   // изголовье не у стены → 180
+                    rotateY: 180,   // изголовьем к задней стене
                     desc: "Krovat #4. / Кровать #4.",
                     elements: [ { name: "Krovat / Кровать", size: "185 × 220 см · matras / матрас 175 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 } ]
                 },
@@ -2408,7 +2408,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     isBed: true,
                     realSize: { w: 1.85, d: 2.2 },
                     keepUpright: true, autoOrient: true,
-                    rotateY: 0,   // изголовье не у стены → 180
+                    rotateY: 180,   // изголовьем к задней стене
                     desc: "Krovat #5. / Кровать #5.",
                     elements: [ { name: "Krovat / Кровать", size: "185 × 220 см · matras / матрас 175 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 } ]
                 }
@@ -2491,7 +2491,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 multi: true,
                 rooms: ["bedroom", "child"],
                 realSize: { w: 2.4, h: 2.2, d: 0.6 },     // 240 × 220 × 60 см (ширина, высота, глубина)
-                rotateY: -90,                      // у этой модели фасад смотрит в +X, ширина по оси Z (как у wardrobe.glb) → поворот на -90°, дальше движок сам ставит к левой стене
+                rotateY: 0,   // фасад модели в +Z, ширина по X (при -90 шкаф сплющивало)
                 keepUpright: true,
                 keepOrientation: true,
                 place: { wall: "left", from: "front" },   // там же, где стоит текущий шкаф: левая стена, ближе к зрителю
