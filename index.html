@@ -2168,7 +2168,12 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         category: "🚪 Dehliz / Прихожие гарнитуры",
         type: "hallway",
         items: [
-            { id: "hallway_1", name: "Khuvaydo Hallway #1", coverImg: "./images/hallway-khuvaydo-1.jpg", images: ["./images/hallway-khuvaydo-1.jpg"], desc: "Frezerovka va shisha vitrinali shkafli dahliz to'plami." },
+            { id: "hallway_1", name: "Khuvaydo Hallway #1", coverImg: "./images/hallway-khuvaydo-1.jpg", images: ["./images/hallway-khuvaydo-1.jpg"], glb: "./glb_models/hallway_1.glb",
+              realSize: { h: 2.7 }, measureByHeight: true,   // высота предположительно 2.7 м, длина и глубина из модели
+              keepUpright: true, keepOrientation: true, autoWidthX: true,
+              rotateY: 0,   // фасад не в комнату → 180 / 90 / -90
+              elements: [ { name: "Dahliz / Прихожая", size: "В 270 см", note: "Balandlik / Высота" } ],
+              desc: "Frezerovka va shisha vitrinali shkafli dahliz to'plami." },
            {
     id: "hallway_2",
     name: "Khuvaydo Hallway #2",
@@ -2182,7 +2187,12 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     desc: "..."
 },
 
-            { id: "hallway_3", name: "Khuvaydo Hallway #3", coverImg: "./images/hallway-khuvaydo-3.jpg", images: ["./images/hallway-khuvaydo-3.jpg"], desc: "Yorug' uslubdagi vertikal chiziqli puf va ko'zguli dahliz garnituri." },
+            { id: "hallway_3", name: "Khuvaydo Hallway #3", coverImg: "./images/hallway-khuvaydo-3.jpg", images: ["./images/hallway-khuvaydo-3.jpg"], glb: "./glb_models/hallway_3_set.glb",
+              realSize: { h: 2.7 }, measureByHeight: true,   // высота предположительно 2.7 м, длина и глубина из модели
+              keepUpright: true, keepOrientation: true, autoWidthX: true,
+              rotateY: 0,   // фасад не в комнату → 180 / 90 / -90
+              elements: [ { name: "Dahliz / Прихожая", size: "В 270 см", note: "Balandlik / Высота" } ],
+              desc: "Yorug' uslubdagi vertikal chiziqli puf va ko'zguli dahliz garnituri." },
             { id: "hallway_4", name: "Khuvaydo Hallway #4", coverImg: "./images/hallway-khuvaydo-4.jpg", images: ["./images/hallway-khuvaydo-4.jpg"],
               glb: "./glb_models/hallway_4.glb",
               realSize: { w: 2.66, d: 0.58, h: 2.7 },   // точные габариты модели из GLB (м): ширина, глубина, высота
@@ -2362,7 +2372,46 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Krovat / Кровать", size: "260 × 220 см · matras / матрас 175 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 260 }, area: 5.72 }
                 ]
-            }
+            },
+                {
+                    id: "bed_3_set.glb",
+                    setId: "set3",
+                    name: "Krovat 170×220 / Кровать 170×220",
+                    coverImg: "./images/bed-with-2-nightstands-khuvaydo-3.jpg", images: ["./images/bed-with-2-nightstands-khuvaydo-3.jpg"],
+                    glb: "./glb_models/bed_3_set.glb",
+                    isBed: true,
+                    realSize: { w: 1.7, d: 2.2 },
+                    keepUpright: true, autoOrient: true,
+                    rotateY: 0,   // изголовье не у стены → 180
+                    desc: "Krovat #3. / Кровать #3.",
+                    elements: [ { name: "Krovat / Кровать", size: "170 × 220 см · matras / матрас 155 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 170 }, area: 3.74 } ]
+                },
+                {
+                    id: "bed_4_set.glb",
+                    setId: "set4",
+                    name: "Krovat 185×220 / Кровать 185×220",
+                    coverImg: "./images/bed-with-2-nightstands-khuvaydo-4.jpg", images: ["./images/bed-with-2-nightstands-khuvaydo-4.jpg"],
+                    glb: "./glb_models/bed_4_set.glb",
+                    isBed: true,
+                    realSize: { w: 1.85, d: 2.2 },
+                    keepUpright: true, autoOrient: true,
+                    rotateY: 0,   // изголовье не у стены → 180
+                    desc: "Krovat #4. / Кровать #4.",
+                    elements: [ { name: "Krovat / Кровать", size: "185 × 220 см · matras / матрас 175 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 } ]
+                },
+                {
+                    id: "bed_5.glb",
+                    setId: "set5",
+                    name: "Krovat 185×220 / Кровать 185×220",
+                    coverImg: "./images/bed-with-2-nightstands-khuvaydo-5.jpg", images: ["./images/bed-with-2-nightstands-khuvaydo-5.jpg"],
+                    glb: "./glb_models/bed_5.glb",
+                    isBed: true,
+                    realSize: { w: 1.85, d: 2.2 },
+                    keepUpright: true, autoOrient: true,
+                    rotateY: 0,   // изголовье не у стены → 180
+                    desc: "Krovat #5. / Кровать #5.",
+                    elements: [ { name: "Krovat / Кровать", size: "185 × 220 см · matras / матрас 175 × 210", note: "Eni × Uzunlik / Ш × Д", ph: { w: 185 }, area: 4.07 } ]
+                }
         ]
     },
     {
@@ -2488,7 +2537,49 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Shkaf / Шкаф", size: "220 × 220 × 65 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 220, h: 220 }, area: 1.43 }
                 ]
-            }
+            },
+                {
+                    id: "wardrobe_3_set.glb",
+                    setId: "set3",
+                    name: "Shkaf #3 / Шкаф #3",
+                    coverImg: "./images/2-doors-closed-closet-khuvaydo-3.jpg", images: ["./images/2-doors-closed-closet-khuvaydo-3.jpg"],
+                    glb: "./glb_models/wardrobe_3_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 1.95, h: 2.2, d: 0.65 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180
+                    place: { wall: "left", from: "front" },
+                    desc: "Shkaf #3. / Шкаф #3.",
+                    elements: [ { name: "Shkaf / Шкаф", size: "195 × 220 × 65 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 195, h: 220 }, area: 1.27 } ]
+                },
+                {
+                    id: "closet_4_set.glb",
+                    setId: "set4",
+                    name: "Shkaf #4 / Шкаф #4",
+                    coverImg: "./images/closet-khuvaydo-4.jpg", images: ["./images/closet-khuvaydo-4.jpg"],
+                    glb: "./glb_models/closet_4_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 2.6, h: 2.2, d: 0.65 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180
+                    place: { wall: "left", from: "front" },
+                    desc: "Shkaf #4. / Шкаф #4.",
+                    elements: [ { name: "Shkaf / Шкаф", size: "260 × 220 × 65 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 260, h: 220 }, area: 1.69 } ]
+                },
+                {
+                    id: "closet_5_set.glb",
+                    setId: "set5",
+                    name: "Shkaf #5 / Шкаф #5",
+                    coverImg: "./images/closet-khuvaydo-5.jpg", images: ["./images/closet-khuvaydo-5.jpg"],
+                    glb: "./glb_models/closet_5_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 2.0, h: 2.2, d: 0.6 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180
+                    place: { wall: "left", from: "front" },
+                    desc: "Shkaf #5. / Шкаф #5.",
+                    elements: [ { name: "Shkaf / Шкаф", size: "200 × 220 × 60 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 200, h: 220 }, area: 1.2 } ]
+                }
         ]
     },
     {
@@ -2555,7 +2646,49 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Tryumo / Трюмо", size: "120 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 120 }, area: 0.54 }
                 ]
-            }
+            },
+                {
+                    id: "vanity_1_set.glb",
+                    setId: "set1",
+                    name: "Tryumo #1 / Трюмо #1",
+                    coverImg: "./images/dresser-with-stool-khuvaydo-1.jpg", images: ["./images/dresser-with-stool-khuvaydo-1.jpg"],
+                    glb: "./glb_models/vanity_1_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 1.1 },
+                    keepUpright: true, keepOrientation: false,
+                    place: { wall: "right" },
+                    flipFront: false,   // зеркалом к стене → true
+                    desc: "Tryumo #1. / Трюмо #1.",
+                    elements: [ { name: "Tryumo / Трюмо", size: "110 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 110 }, area: 0.5 } ]
+                },
+                {
+                    id: "dresser_3_set.glb",
+                    setId: "set3",
+                    name: "Tryumo #3 / Трюмо #3",
+                    coverImg: "./images/dresser-khuvaydo-3.jpg", images: ["./images/dresser-khuvaydo-3.jpg"],
+                    glb: "./glb_models/dresser_3_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 1.3 },
+                    keepUpright: true, keepOrientation: false,
+                    place: { wall: "right" },
+                    flipFront: false,   // зеркалом к стене → true
+                    desc: "Tryumo #3. / Трюмо #3.",
+                    elements: [ { name: "Tryumo / Трюмо", size: "130 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 130 }, area: 0.59 } ]
+                },
+                {
+                    id: "dresser_4_set.glb",
+                    setId: "set4",
+                    name: "Tryumo #4 / Трюмо #4",
+                    coverImg: "./images/dresser-with-stool-khuvaydo-4.jpg", images: ["./images/dresser-with-stool-khuvaydo-4.jpg"],
+                    glb: "./glb_models/dresser_4_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 1.4 },
+                    keepUpright: true, keepOrientation: false,
+                    place: { wall: "right" },
+                    flipFront: false,   // зеркалом к стене → true
+                    desc: "Tryumo #4. / Трюмо #4.",
+                    elements: [ { name: "Tryumo / Трюмо", size: "140 × 45 см", note: "Eni × Chuqurlik / Ш × Г", ph: { w: 140 }, area: 0.63 } ]
+                }
         ]
     },
     {
@@ -2647,8 +2780,50 @@ if (sf === 'wall' && o.kind === 'hybrid') {
     keepOrientation: true,
     rotateY: -90,                       // если фасад смотрит не на зрителя — попробуйте 180 / 0 / 90
    desc: "Karovat yoniga 2 ta tumba. Hajmi: 50 × 45 sm (har biri). / 2 прикроватные тумбы. Размер: 50 × 45 см (каждая)."
-    }
-  ]
+    },
+                {
+                    id: "nightstand_3_set.glb",
+                    setId: "set3",
+                    name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
+                    coverImg: "./images/nightstand-khuvaydo-3.jpg", images: ["./images/nightstand-khuvaydo-3.jpg"],
+                    glb: "./glb_models/nightstand_3_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    besideBed: true, copies: 2,
+                    realSize: { w: 0.57, h: 0.6, d: 0.45 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180 / -90 / 90
+                    desc: "Tumbochkalar #3. / Тумбочки #3.",
+                    elements: [ { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "57 × 60 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 57, h: 60 }, area: 0.51 } ]
+                },
+                {
+                    id: "nightstand_4_set.glb",
+                    setId: "set4",
+                    name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
+                    coverImg: "./images/nightstand-khuvaydo-4.jpg", images: ["./images/nightstand-khuvaydo-4.jpg"],
+                    glb: "./glb_models/nightstand_4_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    besideBed: true, copies: 2,
+                    realSize: { w: 0.6, h: 0.5, d: 0.45 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180 / -90 / 90
+                    desc: "Tumbochkalar #4. / Тумбочки #4.",
+                    elements: [ { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 50 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 60, h: 50 }, area: 0.54 } ]
+                },
+                {
+                    id: "nightstand_5_set.glb",
+                    setId: "set5",
+                    name: "Tumbochkalar (2 dona) / Прикроватные тумбы (2 шт)",
+                    coverImg: "./images/nightstand-khuvaydo-5.jpg", images: ["./images/nightstand-khuvaydo-5.jpg"],
+                    glb: "./glb_models/nightstand_5_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    besideBed: true, copies: 2,
+                    realSize: { w: 0.6, h: 0.5, d: 0.45 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180 / -90 / 90
+                    desc: "Tumbochkalar #5. / Тумбочки #5.",
+                    elements: [ { name: "Tumbochka / Тумбочка (2 dona / шт)", size: "60 × 50 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 60, h: 50 }, area: 0.54 } ]
+                }
+        ]
 },
 {
     category: "🗄 Komod / Комоды",
@@ -2674,7 +2849,21 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                 elements: [
                     { name: "Komod / Комод", size: "110 × 75 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 110, h: 75 }, area: 0.5 }
                 ]
-            }
+            },
+                {
+                    id: "big_nightstand_1_set.glb",
+                    setId: "set1",
+                    name: "Komod #1 / Комод #1",
+                    coverImg: "./images/bigger-dresser-khuvaydo-1.jpg", images: ["./images/bigger-dresser-khuvaydo-1.jpg"],
+                    glb: "./glb_models/big_nightstand_1_set.glb",
+                    multi: true, rooms: ["bedroom", "child"],
+                    realSize: { w: 0.7, h: 1.1, d: 0.45 },
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не туда → 180
+                    place: { wall: "left" },
+                    desc: "Komod #1. / Комод #1.",
+                    elements: [ { name: "Komod / Комод", size: "70 × 110 × 45 см", note: "Eni × Balandlik × Chuqurlik / Ш × В × Г", ph: { w: 70, h: 110 }, area: 0.32 } ]
+                }
         ]
     },
     {
@@ -2796,7 +2985,46 @@ if (sf === 'wall' && o.kind === 'hybrid') {
               keepUpright: true, keepOrientation: true,
               fitRoom: { w: 5.0, l: 3.5 },            // комната подгоняется под гарнитур: 5.0 × 3.5 м (ширина × длина)
               rotateY: 0,                             // если фасад смотрит не в комнату — поставьте 90 / 180 / 270
-              desc: "Yashil va oq ranglardagi klassik oshxona, jihozlar bilan, shiftgacha. / Классический зелёно-белый кухонный гарнитур с техникой, до потолка." }
+              desc: "Yashil va oq ranglardagi klassik oshxona, jihozlar bilan, shiftgacha. / Классический зелёно-белый кухонный гарнитур с техникой, до потолка." },
+                {
+                    id: "k_peach_kitchen",
+                    name: "Shaftoli rang oshxona / Персиковая кухня",
+                    coverImg: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iI2Y2YzdhOCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjM1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjJmMmEiPtCf0LXRgNGB0LjQutC+0LLQsNGPINC60YPRhdC90Y88L3RleHQ+PC9zdmc+", images: ["data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iI2Y2YzdhOCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjM1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjJmMmEiPtCf0LXRgNGB0LjQutC+0LLQsNGPINC60YPRhdC90Y88L3RleHQ+PC9zdmc+"],
+                    glb: "./glb_models/peach_kitchen.glb",
+                    realSize: { w: 3.1, h: 2.7 },   // длина и высота (м)
+                    depthFromModel: true,   // глубина берётся из пропорций модели
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не в комнату → 180 / 90 / -90
+                    fitRoom: { w: 3.1, l: 3.2 },
+                    desc: "Shaftoli rang oshxona / Персиковая кухня",
+                    elements: [ { name: "Oshxona / Кухня", size: "Д 310 × В 270 см", note: "Uzunlik × Balandlik / Длина × Высота", ph: { w: 310, h: 270 }, area: 8.37 } ]
+                },
+                {
+                    id: "k_cream_kitchen",
+                    name: "Krem rang oshxona / Кремовая кухня",
+                    coverImg: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iI2YzZThjZiIvPjx0ZXh0IHg9IjMwMCIgeT0iMjM1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjJmMmEiPtCa0YDQtdC80L7QstCw0Y8g0LrRg9GF0L3RjzwvdGV4dD48L3N2Zz4=", images: ["data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iI2YzZThjZiIvPjx0ZXh0IHg9IjMwMCIgeT0iMjM1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjJmMmEiPtCa0YDQtdC80L7QstCw0Y8g0LrRg9GF0L3RjzwvdGV4dD48L3N2Zz4="],
+                    glb: "./glb_models/cream_kitchen.glb",
+                    realSize: { w: 2.4, h: 2.7 },   // длина и высота (м)
+                    depthFromModel: true,   // глубина берётся из пропорций модели
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не в комнату → 180 / 90 / -90
+                    fitRoom: { w: 2.4, l: 3.2 },
+                    desc: "Krem rang oshxona / Кремовая кухня",
+                    elements: [ { name: "Oshxona / Кухня", size: "Д 240 × В 270 см", note: "Uzunlik × Balandlik / Длина × Высота", ph: { w: 240, h: 270 }, area: 6.48 } ]
+                },
+                {
+                    id: "k_kitchen_02",
+                    name: "Oshxona #02 / Кухня #02",
+                    coverImg: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iI2Q5ZGRlMCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjM1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjJmMmEiPtCa0YPRhdC90Y8gIzAyPC90ZXh0Pjwvc3ZnPg==", images: ["data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDUwIj48cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0iI2Q5ZGRlMCIvPjx0ZXh0IHg9IjMwMCIgeT0iMjM1IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjJmMmEiPtCa0YPRhdC90Y8gIzAyPC90ZXh0Pjwvc3ZnPg=="],
+                    glb: "./glb_models/kitchen_02.glb",
+                    realSize: { w: 3.4, h: 2.7 },   // длина и высота (м)
+                    depthFromModel: true,   // глубина берётся из пропорций модели
+                    keepUpright: true, keepOrientation: true, autoWidthX: true,
+                    rotateY: 0,   // фасад не в комнату → 180 / 90 / -90
+                    fitRoom: { w: 3.4, l: 3.2 },
+                    desc: "Oshxona #02 / Кухня #02",
+                    elements: [ { name: "Oshxona / Кухня", size: "Д 340 × В 270 см", note: "Uzunlik × Balandlik / Длина × Высота", ph: { w: 340, h: 270 }, area: 9.18 } ]
+                }
         ]
     },
     {
@@ -4572,6 +4800,11 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
             measure();
         }
     }
+    // autoWidthX: если модель экспортирована боком (ширина по Z) — разворачиваем фасадом в комнату
+    if (meta.autoWidthX && size.z > size.x) {
+        model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+        measure();
+    }
     // ТЕСТ без правки кода: добавьте к адресу сайта ?rotid=k_kitchen_glb&rot=180&flip=0 (rot: 0/90/180/270, flip: 0 или 1)
     let _rotY = meta.rotateY || 0, _flip = !!meta.flipFront;
     try {
@@ -4655,6 +4888,9 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
             setTimeout(() => { r3Layout(); r3RenderOpts(); r3LayoutFurniture(); }, 0);
         }
     }
+    // depthFromModel: длина и высота заданы, глубина — по пропорциям модели
+    if (meta.depthFromModel) meta.realSize.d = +(size.z * meta.realSize.w / (size.x || 1)).toFixed(2);
+
     if (meta.realSize) {
         const tw = meta.realSize.w * R3_PPM;
         if (meta.realSize.d) {
