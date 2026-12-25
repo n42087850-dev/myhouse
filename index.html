@@ -2114,7 +2114,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             const room = document.getElementById('r3-room'); if (!room) return;
             const s2 = R3.fit * R3.zoom, D = r3Dims().l * R3_PPM;
             const px = R3.panX || 0, py = R3.panY || 0;
-            room.style.transform = `translate3d(${px}px, ${py}px, ${420 * R3.kk - s2 * D / 2}px) scale(${s2}) rotateX(${R3.pitch}deg) rotateY(${R3.yaw}deg)`;
+            room.style.transform = `translate3d(${px}px, ${py}px, ${420 * R3.kk - s2 * D / 2}px) scale3d(${s2}, ${s2}, ${s2}) rotateX(${R3.pitch}deg) rotateY(${R3.yaw}deg)`;
         }
         function r3Init() {
             const st = document.getElementById('r3-stage');
@@ -5486,7 +5486,7 @@ function opApply(id) {
 // 3D-проёмы: в стене вырезается отверстие, за ним откосы, а окно/дверь стоит внутри
 const OP_GLB = { door: { url: './glb_models/door.glb' }, win: { url: './glb_models/window.glb' } };
 const OP_DEPTH = 0.2;              // толщина стены, м
-let op3d = [], opSky = null;
+let op3d = [];
 function opLoad(type) {
     const g = OP_GLB[type];
     if (g.state || !gltfLoader) return;
@@ -5495,10 +5495,9 @@ function opLoad(type) {
         const m = gltf.scene;
         m.traverse(c => {
             if (!c.isMesh) return;
-            const x = c.material, glass = type === 'win' && /glass/i.test(x.name);
+            const x = c.material;
             if (x.map) x.map.encoding = THREE.sRGBEncoding;
-            c.material = new THREE.MeshBasicMaterial({ color: x.color.clone(), map: glass ? null : x.map, side: THREE.DoubleSide,
-                transparent: glass, opacity: glass ? 0.2 : 1, depthWrite: !glass });
+            c.material = new THREE.MeshBasicMaterial({ color: x.color.clone(), map: x.map, side: THREE.DoubleSide });
             c.material.toneMapped = false;
         });
         const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), inner = new THREE.Group();
@@ -5513,15 +5512,6 @@ function opPos(o, d) {
     const off = o.off === null ? (len - w) / 2 : Math.min(o.off, len - w);
     const sill = o.t === 'door' ? 0 : Math.min(o.sill, d.h - 0.5);
     return { len, w, off, sill, h: Math.min(o.h, d.h - sill - 0.1) };
-}
-function opSkyTex() {
-    if (opSky) return opSky;
-    const c = document.createElement('canvas'); c.width = 8; c.height = 256;
-    const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
-    [[0, '#7cc4f5'], [0.65, '#dbeffd'], [0.66, '#8fae78'], [1, '#6d8b5c']].forEach(s => gr.addColorStop(...s));
-    x.fillStyle = gr; x.fillRect(0, 0, 8, 256);
-    opSky = new THREE.CanvasTexture(c); opSky.encoding = THREE.sRGBEncoding;
-    return opSky;
 }
 function opMesh(parent, geo, params, x, y, z, rx, ry) {
     const mat = new THREE.MeshBasicMaterial(params); mat.toneMapped = false;
@@ -5557,8 +5547,7 @@ function opBuild(wall, list, d, P) {
         opMesh(g, plane(R, hh), { color: 0xc4c1ba }, x + hw / 2, cy, -R / 2, 0, -PI / 2);
         opMesh(g, plane(hw, R), { color: 0xb3b0a9 }, x, top, -R / 2, PI / 2);
         opMesh(g, plane(hw, R), { color: 0xeeebe4 }, x, bottom, -R / 2, -PI / 2);
-        opMesh(g, plane(hw, hh), door ? { color: 0x3b332c } : { map: opSkyTex() }, x, cy, -R);
-        if (!door) opMesh(g, new THREE.BoxGeometry(w + 0.12 * P, 0.04 * P, 0.18 * P), { color: 0xf8fafc }, x, bottom - 0.02 * P, -0.03 * P);   // подоконник
+        opMesh(g, plane(hw, hh), { color: door ? 0x3b332c : 0x8a8d91 }, x, cy, -R);
         const src = OP_GLB[o.t];
         if (src.state === 'ok') {
             const obj = new THREE.Group();
