@@ -1748,7 +1748,7 @@ function r3LoadPhotos() {
                 // кровать/трюмо/тумбы: повторный клик убирает предмет.
                 // Остаются только предметы ТОЙ ЖЕ гарнитуры (setId); другая гарнитура и вторая кровать — заменяются.
                 if (ids.includes(item.id)) ids = ids.filter(x => x !== item.id);
-                else if (item.standalone) ids = ids.concat(item.id);          // отдельный предмет (шкаф): ничего не убирает
+                else if (item.standalone) ids = ids.filter(x => !item.dropsSets || r3IsMulti(r3FindFurnItem(x))).concat(item.id);          // отдельный предмет (шкаф): ничего не убирает
                 else ids = ids.filter(x => {
                     const o = r3FindFurnItem(x);
                     if (o && o.standalone) return true;                       // отдельные предметы остаются при смене гарнитуры
@@ -2163,6 +2163,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             hallway: "Dahliz / Koridor / Прихожая"
         };
  
+        const HALL_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231E293B'/%3E%3Ctext x='50' y='66' font-size='46' text-anchor='middle'%3E%F0%9F%9A%AA%3C/text%3E%3C/svg%3E";
         const huvaydoCatalog = [
     {
         category: "🚪 Dehliz / Прихожие гарнитуры",
@@ -2199,7 +2200,33 @@ if (sf === 'wall' && o.kind === 'hybrid') {
               keepUpright: true, keepOrientation: true,
               fitRoom: { w: 3.2, l: 3.0 },              // комната подгоняется под гарнитур: 3.2 × 3.0 м
               rotateY: 0,                               // фасад модели смотрит в +Z (в комнату); если на экране наоборот — 180
-              desc: "Yog'ochli ochiq tokchaga ega shinam o'rnatma shkaf-dahliz garnituri." }
+              desc: "Yog'ochli ochiq tokchaga ega shinam o'rnatma shkaf-dahliz garnituri." },
+            { id: "hallway_wardrobe.glb", name: "Burchak shkaf #1 / Угловой шкаф в прихожую #1",
+              coverImg: HALL_ICON, images: [HALL_ICON],
+              glb: "./glb_models/hallway_wardrobe.glb",
+              multi: true, standalone: true,            // включается/выключается отдельно
+              dropsSets: true,                          // убирает гарнитур на всю стену, чтобы не накладывались
+              rooms: ["hallway"],
+              realSize: { w: 1.2, d: 0.6, h: 2.4 },     // главное — высота h (м); ширина и глубина берутся из модели
+              uniformByHeight: true,                    // без искажения пропорций
+              keepUpright: true, keepOrientation: true, autoWidthX: true,
+              rotateY: 0,                               // прямой шкаф стоит фасадом не туда → 180
+              cornerAuto: true, detectL: true,          // Г-образная модель сама разворачивается в угол
+              place: { corner: "back-left" },
+              desc: "Dahliz burchagi uchun shkaf. / Шкаф в угол прихожей." },
+            { id: "wardrobe_hallway.glb", name: "Burchak shkaf #2 / Угловой шкаф в прихожую #2",
+              coverImg: HALL_ICON, images: [HALL_ICON],
+              glb: "./glb_models/wardrobe_hallway.glb",
+              multi: true, standalone: true,            // включается/выключается отдельно
+              dropsSets: true,                          // убирает гарнитур на всю стену, чтобы не накладывались
+              rooms: ["hallway"],
+              realSize: { w: 1.2, d: 0.6, h: 2.4 },     // главное — высота h (м); ширина и глубина берутся из модели
+              uniformByHeight: true,                    // без искажения пропорций
+              keepUpright: true, keepOrientation: true, autoWidthX: true,
+              rotateY: 0,                               // прямой шкаф стоит фасадом не туда → 180
+              cornerAuto: true, detectL: true,          // Г-образная модель сама разворачивается в угол
+              place: { corner: "back-right" },
+              desc: "Dahliz burchagi uchun shkaf. / Шкаф в угол прихожей." }
         ]
     },
     {
@@ -4855,10 +4882,12 @@ function placeThreeFurnitureModel(holder, meta, ctx) {
                 }
                 if (d > bestD) { bestD = d; best = c; }
             });
-            return { sx: best[0] > cx ? 1 : -1, sz: best[1] > cz ? 1 : -1 };
+            const isL = bestD > 0.25 * Math.min(b.max.x - b.min.x, b.max.z - b.min.z);
+            return { sx: best[0] > cx ? 1 : -1, sz: best[1] > cz ? 1 : -1, isL: isL };
         };
         for (let k = 0; k < 4; k++) {
             const ec = emptyCorner();
+            if (meta.detectL && !ec.isL) break;                 // прямой шкаф: пустого угла нет
             if (ec.sx === wantSx && ec.sz === wantSz) break;
             model.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.PI / 2);
         }
@@ -5185,6 +5214,9 @@ function r3LayoutFurniture() {
         }
         if (furnErrors[item.id]) msgs.push(furnErrors[item.id]);
     });
+    const hc = ordered.filter(it => it.dropsSets && furnModels[it.id] && furnModels[it.id].holder)
+        .map(it => new THREE.Box3().setFromObject(furnModels[it.id].holder));
+    if (hc.length === 2 && hc[0].intersectsBox(hc[1])) msgs.push('⚠️ Xonani kengaytiring / Шкафы пересекаются: увеличьте ширину комнаты');
     r3UpdateKitchenWall();
     r3FurnitureNote(msgs.join('  •  '));
 }
