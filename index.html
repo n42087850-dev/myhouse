@@ -5449,16 +5449,17 @@ const opNum = v => parseFloat(String(v).replace(',', '.'));
 function opAdd(id, t) {
     const inp = document.getElementById(`win-doors-${id}`);
     if (!(OPS[id] || []).length) OP_MANUAL[id] = inp.value;   // запоминаем введённое вручную
-    // размеры по умолчанию (м): off — отступ от угла, sill — высота от пола
-    (OPS[id] = OPS[id] || []).push(t === 'door'
-        ? { t, wall: 'left', off: 1.2, w: 0.9, h: 2.0, sill: 0 }       // door.glb
-        : { t, wall: 'back', off: 1.0, w: 1.8, h: 1.9, sill: 0.7 });   // window.glb
+    // off: null = по центру стены; стену берём свободную
+    const used = OPS[id] = OPS[id] || [], order = t === 'door' ? ['left', 'right', 'back'] : ['back', 'right', 'left'];
+    const wall = order.find(w => !used.some(o => o.wall === w)) || order[0];
+    used.push(t === 'door' ? { t, wall, off: null, w: 0.96, h: 2.08, sill: 0 } : { t, wall, off: null, w: 1.5, h: 1.8, sill: 0.8 });
     if (typeof r3SetActive === 'function') r3SetActive(id);
     opRender(id); opApply(id);
 }
 function opDel(id, i) { OPS[id].splice(i, 1); opRender(id); opApply(id); }
 function opSet(id, i, k, v) {
-    if (k !== 'wall') {
+    if (k === 'off' && v === '') v = null;
+    else if (k !== 'wall') {
         v = opNum(v);
         if (!(v >= 0) || ((k === 'w' || k === 'h') && !v)) { opRender(id); return; }
     }
@@ -5467,7 +5468,7 @@ function opSet(id, i, k, v) {
 function opRender(id) {
     const walls = { back: 'Orqa / Задняя', left: 'Chap / Левая', right: "O'ng / Правая", front: 'Old / Передняя (не видна в 3D)' };
     document.getElementById(`op-list-${id}`).innerHTML = (OPS[id] || []).map((o, i) => {
-        const f = (k, label) => `<label style="font-size:11px">${label}<input type="number" step="0.1" min="0" value="${o[k]}" onchange="opSet('${id}',${i},'${k}',this.value)"></label>`;
+        const f = (k, label) => `<label style="font-size:11px">${label}<input type="number" step="0.1" min="0" value="${o[k] === null ? '' : o[k]}" placeholder="по центру" onchange="opSet('${id}',${i},'${k}',this.value)"></label>`;
         return `<div style="border:1px solid rgba(148,163,184,.3); border-radius:10px; padding:8px; margin-top:8px">
             <div style="display:flex; justify-content:space-between; align-items:center"><b>${o.t === 'door' ? '🚪 Eshik / Дверь' : '🪟 Deraza / Окно'}</b>
             <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px" onclick="opDel('${id}',${i})">✕</button></div>
@@ -5482,9 +5483,10 @@ function opApply(id) {
     inp.value = list.length ? list.reduce((s, o) => s + o.w * o.h, 0).toFixed(2) : (OP_MANUAL[id] || '');
     if (String(R3.active) === String(id)) { opDraw(); r3LayoutFurniture(); }
 }
-// 3D-модели проёмов: t — толщина (м)
-const OP_GLB = { door: { url: './glb_models/door.glb', t: 0.08 }, win: { url: './glb_models/window.glb', t: 0.10 } };
-let op3d = [];
+// 3D-проёмы: в стене вырезается отверстие, за ним откосы, а окно/дверь стоит внутри
+const OP_GLB = { door: { url: './glb_models/door.glb' }, win: { url: './glb_models/window.glb' } };
+const OP_DEPTH = 0.2;              // толщина стены, м
+let op3d = [], opSky = null;
 function opLoad(type) {
     const g = OP_GLB[type];
     if (g.state || !gltfLoader) return;
@@ -5492,68 +5494,96 @@ function opLoad(type) {
     gltfLoader.load(g.url, gltf => {
         const m = gltf.scene;
         m.traverse(c => {
-            if (!c.isMesh || !c.material) return;
-            const conv = x => {               // без освещения, как мебель: цвет текстуры как есть
-                if (x.map) x.map.encoding = THREE.sRGBEncoding;
-                const b = new THREE.MeshBasicMaterial({ color: x.color ? x.color.clone() : 0xffffff, map: x.map || null,
-                    transparent: !!x.transparent, opacity: x.opacity, alphaTest: x.alphaTest || 0, side: THREE.DoubleSide });
-                b.toneMapped = false;
-                return b;
-            };
-            c.material = Array.isArray(c.material) ? c.material.map(conv) : conv(c.material);
+            if (!c.isMesh) return;
+            const x = c.material, glass = type === 'win' && /glass/i.test(x.name);
+            if (x.map) x.map.encoding = THREE.sRGBEncoding;
+            c.material = new THREE.MeshBasicMaterial({ color: x.color.clone(), map: glass ? null : x.map, side: THREE.DoubleSide,
+                transparent: glass, opacity: glass ? 0.2 : 1, depthWrite: !glass });
+            c.material.toneMapped = false;
         });
-        let box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
-        if (size.x < size.z) {                // модель экспортирована боком
-            m.rotation.y = -Math.PI / 2;
-            box = new THREE.Box3().setFromObject(m); size = box.getSize(new THREE.Vector3());
-        }
-        const center = box.getCenter(new THREE.Vector3()), inner = new THREE.Group();
-        inner.add(m); inner.position.copy(center).negate();
-        g.model = inner; g.size = size; g.state = 'ok';
+        const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), inner = new THREE.Group();
+        inner.add(m); inner.position.set(-c.x, -c.y, 0);      // по глубине оставляем как в модели
+        g.model = inner; g.size = box.getSize(new THREE.Vector3()); g.state = 'ok';
         opDraw();
     }, undefined, err => { g.state = 'fail'; console.error('Не загрузилась модель проёма:', g.url, err); });
 }
-// ставим модель на стену, растянув точно под размер проёма
-function opPlace3D(o, off, w, h, sill, d, P) {
-    const g = OP_GLB[o.t], W = d.w * P, D = d.l * P, H = d.h * P, t = g.t * P;
-    const obj = new THREE.Group();
-    obj.add(g.model.clone(true));
-    obj.scale.set(w * P / g.size.x, h * P / g.size.y, t / g.size.z);
-    const along = (off + w / 2) * P, y = -H / 2 + (sill + h / 2) * P, inset = t / 2 + 1;
-    if (o.wall === 'back') obj.position.set(-W / 2 + along, y, -D / 2 + inset);
-    else {
-        const left = o.wall === 'left';
-        obj.position.set((left ? -1 : 1) * (W / 2 - inset), y, -D / 2 + along);
-        obj.rotation.y = (left ? 1 : -1) * Math.PI / 2;
-    }
-    roomPivot.add(obj); op3d.push(obj);
+// отступ от угла; пусто = по центру стены
+function opPos(o, d) {
+    const len = o.wall === 'back' ? d.w : d.l, w = Math.min(o.w, len - 0.1);
+    const off = o.off === null ? (len - w) / 2 : Math.min(o.off, len - w);
+    const sill = o.t === 'door' ? 0 : Math.min(o.sill, d.h - 0.5);
+    return { len, w, off, sill, h: Math.min(o.h, d.h - sill - 0.1) };
 }
-// рисуем проёмы в 3D-комнате (пока модель не загружена — простой рисунок на стене)
-function opDraw() {
-    op3d.forEach(obj => roomPivot.remove(obj)); op3d = [];
-    document.querySelectorAll('#r3-room .r3-op').forEach(e => e.remove());
-    if (R3.active === null) return;
-    const d = r3Dims(), P = R3_PPM;
-    (OPS[R3.active] || []).forEach(o => {
-        const wall = document.getElementById('r3-' + o.wall); if (!wall || o.wall === 'front') return;
-        const len = o.wall === 'back' ? d.w : d.l;
-        const w = Math.min(o.w, len), off = Math.min(o.off, len - w);
-        const sill = o.t === 'door' ? 0 : Math.min(o.sill, d.h), h = Math.min(o.h, d.h - sill);
-        initThreeOverlay();
-        if (roomPivot) {
-            opLoad(o.t);
-            if (OP_GLB[o.t].state === 'ok') { opPlace3D(o, off, w, h, sill, d, P); return; }
+function opSkyTex() {
+    if (opSky) return opSky;
+    const c = document.createElement('canvas'); c.width = 8; c.height = 256;
+    const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+    [[0, '#7cc4f5'], [0.65, '#dbeffd'], [0.66, '#8fae78'], [1, '#6d8b5c']].forEach(s => gr.addColorStop(...s));
+    x.fillStyle = gr; x.fillRect(0, 0, 8, 256);
+    opSky = new THREE.CanvasTexture(c); opSky.encoding = THREE.sRGBEncoding;
+    return opSky;
+}
+function opMesh(parent, geo, params, x, y, z, rx, ry) {
+    const mat = new THREE.MeshBasicMaterial(params); mat.toneMapped = false;
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, 0); parent.add(m);
+    return m;
+}
+function opBuild(wall, list, d, P) {
+    const W = d.w * P, D = d.l * P, H = d.h * P, R = OP_DEPTH * P;
+    const len = wall === 'back' ? W : D;
+    const g = new THREE.Group();               // x — вдоль стены, z — в комнату
+    if (wall === 'back') g.position.z = -D / 2;
+    else { g.position.x = (wall === 'left' ? -1 : 1) * W / 2; g.rotation.y = (wall === 'left' ? 1 : -1) * Math.PI / 2; }
+    const shape = new THREE.Shape();
+    shape.moveTo(-len / 2, -H / 2); shape.lineTo(len / 2, -H / 2); shape.lineTo(len / 2, H / 2); shape.lineTo(-len / 2, H / 2);
+    const taken = [];
+    list.forEach(o => {
+        const p = opPos(o, d), door = o.t === 'door';
+        const a = p.off * P, b = a + p.w * P;
+        if (taken.some(t => a < t[1] && b > t[0])) return;       // проёмы накладываются
+        taken.push([a, b]);
+        const w = p.w * P, h = p.h * P;
+        const x = (wall === 'left' ? 1 : -1) * (len / 2 - a - w / 2), y = -H / 2 + p.sill * P + h / 2;
+        // дверь: наличник перекрывает край отверстия
+        const hw = door ? w * 0.9 : w, hh = door ? h * 0.975 : h;
+        const bottom = door ? -H / 2 + 1 : y - h / 2, top = bottom + hh;
+        const hole = new THREE.Path();
+        hole.moveTo(x - hw / 2, bottom); hole.lineTo(x - hw / 2, top); hole.lineTo(x + hw / 2, top); hole.lineTo(x + hw / 2, bottom);
+        shape.holes.push(hole);
+        const cy = (bottom + top) / 2, PI = Math.PI;
+        const plane = (pw, ph) => new THREE.PlaneGeometry(pw, ph);
+        opMesh(g, plane(R, hh), { color: 0xd9d6cf }, x - hw / 2, cy, -R / 2, 0, PI / 2);    // откосы
+        opMesh(g, plane(R, hh), { color: 0xc4c1ba }, x + hw / 2, cy, -R / 2, 0, -PI / 2);
+        opMesh(g, plane(hw, R), { color: 0xb3b0a9 }, x, top, -R / 2, PI / 2);
+        opMesh(g, plane(hw, R), { color: 0xeeebe4 }, x, bottom, -R / 2, -PI / 2);
+        opMesh(g, plane(hw, hh), door ? { color: 0x3b332c } : { map: opSkyTex() }, x, cy, -R);
+        if (!door) opMesh(g, new THREE.BoxGeometry(w + 0.12 * P, 0.04 * P, 0.18 * P), { color: 0xf8fafc }, x, bottom - 0.02 * P, -0.03 * P);   // подоконник
+        const src = OP_GLB[o.t];
+        if (src.state === 'ok') {
+            const obj = new THREE.Group();
+            obj.add(src.model.clone(true));
+            obj.scale.set(w / src.size.x, h / src.size.y, P);
+            obj.position.set(x, y, door ? 0 : -0.13 * P);
+            g.add(obj);
         }
-        // боковые стены: отступ считается от дальнего угла
-        const x = o.wall === 'left' ? len - off - w : off;
-        const e = document.createElement('div');
-        e.className = 'r3-op';
-        e.style.cssText = `position:absolute; box-sizing:border-box; pointer-events:none; left:${x * P}px; bottom:${sill * P}px; width:${w * P}px; height:${h * P}px; border:${0.07 * P}px solid #f8fafc;`
-            + (o.t === 'door'
-                ? 'border-bottom:0; background:linear-gradient(90deg,#8b5e3c,#a9764f 50%,#8b5e3c);'
-                : 'background:linear-gradient(90deg,transparent 49%,#f8fafc 49% 51%,transparent 51%),linear-gradient(160deg,#bae6fd,#e0f2fe 45%,#7dd3fc); box-shadow:0 0 0 2px #94a3b8;');
-        if (o.t === 'door') e.innerHTML = `<i style="position:absolute; right:8%; top:52%; width:${0.14 * P}px; height:${0.04 * P}px; background:#e5e7eb"></i>`;
-        wall.appendChild(e);
+    });
+    // невидимая стена с отверстиями: всё, что глубже стены, видно только через проём
+    opMesh(g, new THREE.ShapeGeometry(shape), { colorWrite: false }, 0, 0, 0).renderOrder = -10;
+    roomPivot.add(g); op3d.push(g);
+}
+function opDraw() {
+    if (!threeRenderer && !(OPS[R3.active] || []).length) return;
+    initThreeOverlay();
+    if (!roomPivot) return;
+    op3d.forEach(g => { roomPivot.remove(g); g.children.forEach(c => { if (c.isMesh) { c.geometry.dispose(); c.material.dispose(); } }); });
+    op3d = [];
+    if (R3.active === null) return;
+    const list = OPS[R3.active] || [];
+    list.forEach(o => opLoad(o.t));
+    ['back', 'left', 'right'].forEach(wall => {
+        const on = list.filter(o => o.wall === wall);
+        if (on.length) opBuild(wall, on, r3Dims(), R3_PPM);
     });
 }
 // предупреждения: проём не помещается на стене или закрыт мебелью
@@ -5563,8 +5593,11 @@ function opWarnings(boxes) {
     (OPS[R3.active] || []).forEach(o => {
         if (o.wall === 'front') return;
         const name = o.t === 'door' ? 'Дверь' : 'Окно';
-        if (o.off + o.w > (o.wall === 'back' ? d.w : d.l) + 0.001) out.add(`⚠️ Devorga sig'maydi / ${name} не помещается на стене`);
-        const a = (o.wall === 'back' ? -W / 2 : -D / 2) + o.off * P, b = a + o.w * P;
+        const p = opPos(o, d);
+        if ((o.off || 0) + o.w > p.len + 0.001) out.add(`⚠️ Devorga sig'maydi / ${name} не помещается на стене`);
+        const a = (o.wall === 'back' ? -W / 2 : -D / 2) + p.off * P, b = a + p.w * P;
+        if (OPS[R3.active].some(q => q !== o && q.wall === o.wall && opPos(q, d).off < p.off + p.w && opPos(q, d).off + opPos(q, d).w > p.off))
+            out.add('⚠️ Ustma-ust tushdi / Проёмы накладываются: измените отступ');
         const y = -H / 2 + (o.t === 'door' ? 0 : o.sill) * P;
         const hit = boxes.some(m => {
             if (m.max.y <= y + 2 || m.min.y >= y + o.h * P - 2) return false;
