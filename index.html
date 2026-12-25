@@ -2073,7 +2073,8 @@ if (sf === 'wall' && o.kind === 'hybrid') {
         function r3Dims() {
             const id = R3.active;
             const num = (name, lo, hi, d) => { const e = document.getElementById(`${name}-${id}`); const v = e ? parseFloat(String(e.value).replace(',', '.')) : NaN; return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
-            return { l: num('length', 1.5, 15, 5.5), w: num('width', 1.5, 15, 4.8), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
+            const hall = r3Type(id) === 'hallway';   // прихожая по умолчанию меньше других комнат
+            return { l: num('length', 1.5, 15, hall ? 3.0 : 5.5), w: num('width', 1.5, 15, hall ? 4.2 : 4.8), h: Math.max(3, num('height', 2, 5, 2.7)) };   // в 3D потолок не ниже 3 м
         }
         function r3Layout() {
             const room = document.getElementById('r3-room'); if (!room || R3.active === null) return;
@@ -2084,6 +2085,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             set('r3-right', D, H, `translateX(${W / 2}px) rotateY(-90deg)`);
             set('r3-floor', W, D, `translateY(${H / 2}px) rotateX(90deg)`);
             set('r3-ceil', W, D, `translateY(${-H / 2}px) rotateX(-90deg)`);
+            if (window.opDraw) opDraw();
 
             const furn = document.getElementById('r3-furniture');
             if (furn) {
@@ -2163,7 +2165,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
             hallway: "Dahliz / Koridor / Прихожая"
         };
  
-        const HALL_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231E293B'/%3E%3Ctext x='50' y='66' font-size='46' text-anchor='middle'%3E%F0%9F%9A%AA%3C/text%3E%3C/svg%3E";
+        const HALL_ICON = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 fill=%27%231E293B%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2746%27 text-anchor=%27middle%27%3E%F0%9F%9A%AA%3C/text%3E%3C/svg%3E";
         const huvaydoCatalog = [
     {
         category: "🚪 Dehliz / Прихожие гарнитуры",
@@ -2212,7 +2214,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
               keepUpright: true, keepOrientation: true, autoWidthX: true,
               rotateY: 0,                               // прямой шкаф стоит фасадом не туда → 180
               cornerAuto: true, detectL: true,          // Г-образная модель сама разворачивается в угол
-              place: { corner: "back-left" },
+              place: { corner: "back-right" },
               desc: "Dahliz burchagi uchun shkaf. / Шкаф в угол прихожей." },
             { id: "wardrobe_hallway.glb", name: "Burchak shkaf #2 / Угловой шкаф в прихожую #2",
               coverImg: HALL_ICON, images: [HALL_ICON],
@@ -2225,7 +2227,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
               keepUpright: true, keepOrientation: true, autoWidthX: true,
               rotateY: 0,                               // прямой шкаф стоит фасадом не туда → 180
               cornerAuto: true, detectL: true,          // Г-образная модель сама разворачивается в угол
-              place: { corner: "back-right" },
+              place: { corner: "back-left" },
               desc: "Dahliz burchagi uchun shkaf. / Шкаф в угол прихожей." }
         ]
     },
@@ -3127,6 +3129,7 @@ if (sf === 'wall' && o.kind === 'hybrid') {
                     <div class="form-group">
                         <label>Oynalar va eshiklar (kv. m) / Окна и двери (кв. м)</label>
                         <input type="number" id="win-doors-${currentId}" placeholder="4.0" step="0.1">
+<div style="display:flex; gap:8px; margin-top:8px"><button type="button" class="btn btn-secondary" onclick="opAdd('${currentId}','door')">+ Eshik / Дверь</button><button type="button" class="btn btn-secondary" onclick="opAdd('${currentId}','win')">+ Deraza / Окно</button></div><div id="op-list-${currentId}"></div>
                     </div>
                 </div>
             `;
@@ -5196,7 +5199,7 @@ function r3LayoutFurniture() {
         const rec = furnModels[item.id];
         if (rec && rec.holder) {
             const res = placeThreeFurnitureModel(rec.holder, item, Object.assign(ctx, { side: 'left', shadowKey: item.id }));
-            if (res) {
+            if (res) { (ctx.all = ctx.all || []).push(res.box);
                 if (item.place && item.place.wall && ctx.wallBoxes[item.place.wall]) ctx.wallBoxes[item.place.wall].push(res.box);
                 if (item.place && item.place.corner) { const cw = String(item.place.corner).split('-')[1]; if (ctx.wallBoxes[cw]) ctx.wallBoxes[cw].push(res.box); }
                 if (item.isBed) { ctx.bedBox = res.box; ctx.bedBox.centered = !!item.placeCenter; }
@@ -5206,7 +5209,7 @@ function r3LayoutFurniture() {
             }
             if (rec.holder2) {
                 const res2 = placeThreeFurnitureModel(rec.holder2, item, Object.assign(ctx, { side: 'right', shadowKey: item.id + '#2' }));
-                if (res2) {
+                if (res2) { (ctx.all = ctx.all || []).push(res2.box);
                     if (item.besideBed) ctx.nightRight = res2.box;
                     if (res2.msg && !msgs.includes(res2.msg)) msgs.push(res2.msg);
                 }
@@ -5217,6 +5220,7 @@ function r3LayoutFurniture() {
     const hc = ordered.filter(it => it.dropsSets && furnModels[it.id] && furnModels[it.id].holder)
         .map(it => new THREE.Box3().setFromObject(furnModels[it.id].holder));
     if (hc.length === 2 && hc[0].intersectsBox(hc[1])) msgs.push('⚠️ Xonani kengaytiring / Шкафы пересекаются: увеличьте ширину комнаты');
+    if (window.opWarnings) msgs.push(...opWarnings(ctx.all || []));
     r3UpdateKitchenWall();
     r3FurnitureNote(msgs.join('  •  '));
 }
@@ -5436,6 +5440,90 @@ function setRoom3DModels(items) {
 // совместимость со старым вызовом (один предмет)
 function setRoom3DModel(item) { setRoom3DModels(item ? [item] : []); }
 
+</script>
+<script>
+// ===== ДВЕРИ И ОКНА (проёмы) =====
+const OPS = {}, OP_MANUAL = {};
+const opNum = v => parseFloat(String(v).replace(',', '.'));
+
+function opAdd(id, t) {
+    const inp = document.getElementById(`win-doors-${id}`);
+    if (!(OPS[id] || []).length) OP_MANUAL[id] = inp.value;   // запоминаем введённое вручную
+    // размеры по умолчанию (м): off — отступ от угла, sill — высота от пола
+    (OPS[id] = OPS[id] || []).push(t === 'door'
+        ? { t, wall: 'left', off: 1.2, w: 0.9, h: 2.0, sill: 0 }
+        : { t, wall: 'back', off: 1.0, w: 1.5, h: 1.4, sill: 0.8 });
+    if (typeof r3SetActive === 'function') r3SetActive(id);
+    opRender(id); opApply(id);
+}
+function opDel(id, i) { OPS[id].splice(i, 1); opRender(id); opApply(id); }
+function opSet(id, i, k, v) {
+    if (k !== 'wall') {
+        v = opNum(v);
+        if (!(v >= 0) || ((k === 'w' || k === 'h') && !v)) { opRender(id); return; }
+    }
+    OPS[id][i][k] = v; opApply(id);
+}
+function opRender(id) {
+    const walls = { back: 'Orqa / Задняя', left: 'Chap / Левая', right: "O'ng / Правая", front: 'Old / Передняя (не видна в 3D)' };
+    document.getElementById(`op-list-${id}`).innerHTML = (OPS[id] || []).map((o, i) => {
+        const f = (k, label) => `<label style="font-size:11px">${label}<input type="number" step="0.1" min="0" value="${o[k]}" onchange="opSet('${id}',${i},'${k}',this.value)"></label>`;
+        return `<div style="border:1px solid rgba(148,163,184,.3); border-radius:10px; padding:8px; margin-top:8px">
+            <div style="display:flex; justify-content:space-between; align-items:center"><b>${o.t === 'door' ? '🚪 Eshik / Дверь' : '🪟 Deraza / Окно'}</b>
+            <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px" onclick="opDel('${id}',${i})">✕</button></div>
+            <select onchange="opSet('${id}',${i},'wall',this.value)">${Object.keys(walls).map(k => `<option value="${k}" ${k === o.wall ? 'selected' : ''}>${walls[k]}</option>`).join('')}</select>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px">${f('off', 'Burchakdan / От угла, м')}${f('w', 'Eni / Ширина, м')}${f('h', 'Balandligi / Высота, м')}${o.t === 'win' ? f('sill', 'Poldan / От пола, м') : ''}</div></div>`;
+    }).join('');
+}
+// площадь проёмов сама попадает в поле расчёта
+function opApply(id) {
+    const inp = document.getElementById(`win-doors-${id}`), list = OPS[id] || [];
+    inp.readOnly = !!list.length;
+    inp.value = list.length ? list.reduce((s, o) => s + o.w * o.h, 0).toFixed(2) : (OP_MANUAL[id] || '');
+    if (String(R3.active) === String(id)) { opDraw(); r3LayoutFurniture(); }
+}
+// рисуем проёмы прямо на стенах 3D-комнаты
+function opDraw() {
+    document.querySelectorAll('#r3-room .r3-op').forEach(e => e.remove());
+    if (R3.active === null) return;
+    const d = r3Dims(), P = R3_PPM;
+    (OPS[R3.active] || []).forEach(o => {
+        const wall = document.getElementById('r3-' + o.wall); if (!wall || o.wall === 'front') return;
+        const len = o.wall === 'back' ? d.w : d.l;
+        const w = Math.min(o.w, len), off = Math.min(o.off, len - w);
+        const sill = o.t === 'door' ? 0 : Math.min(o.sill, d.h), h = Math.min(o.h, d.h - sill);
+        // боковые стены: отступ считается от дальнего угла
+        const x = o.wall === 'left' ? len - off - w : off;
+        const e = document.createElement('div');
+        e.className = 'r3-op';
+        e.style.cssText = `position:absolute; box-sizing:border-box; pointer-events:none; left:${x * P}px; bottom:${sill * P}px; width:${w * P}px; height:${h * P}px; border:${0.07 * P}px solid #f8fafc;`
+            + (o.t === 'door'
+                ? 'border-bottom:0; background:linear-gradient(90deg,#8b5e3c,#a9764f 50%,#8b5e3c);'
+                : 'background:linear-gradient(90deg,transparent 49%,#f8fafc 49% 51%,transparent 51%),linear-gradient(160deg,#bae6fd,#e0f2fe 45%,#7dd3fc); box-shadow:0 0 0 2px #94a3b8;');
+        if (o.t === 'door') e.innerHTML = `<i style="position:absolute; right:8%; top:52%; width:${0.14 * P}px; height:${0.04 * P}px; background:#e5e7eb"></i>`;
+        wall.appendChild(e);
+    });
+}
+// предупреждения: проём не помещается на стене или закрыт мебелью
+function opWarnings(boxes) {
+    if (R3.active === null) return [];
+    const d = r3Dims(), P = R3_PPM, W = d.w * P, D = d.l * P, H = d.h * P, near = 0.15 * P, out = new Set();
+    (OPS[R3.active] || []).forEach(o => {
+        if (o.wall === 'front') return;
+        const name = o.t === 'door' ? 'Дверь' : 'Окно';
+        if (o.off + o.w > (o.wall === 'back' ? d.w : d.l) + 0.001) out.add(`⚠️ Devorga sig'maydi / ${name} не помещается на стене`);
+        const a = (o.wall === 'back' ? -W / 2 : -D / 2) + o.off * P, b = a + o.w * P;
+        const y = -H / 2 + (o.t === 'door' ? 0 : o.sill) * P;
+        const hit = boxes.some(m => {
+            if (m.max.y <= y + 2 || m.min.y >= y + o.h * P - 2) return false;
+            if (o.wall === 'back') return m.min.z < -D / 2 + near && m.max.x > a && m.min.x < b;
+            const touch = o.wall === 'left' ? m.min.x < -W / 2 + near : m.max.x > W / 2 - near;
+            return touch && m.max.z > a && m.min.z < b;
+        });
+        if (hit) out.add(`⚠️ Mebel to'sib qo'ydi / ${name}: закрывает мебель`);
+    });
+    return [...out];
+}
 </script>
 </body>
 </html>
